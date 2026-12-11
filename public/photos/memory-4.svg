@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2b192e"/>
+      <stop offset="100%" stop-color="#5c2838"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg4)"/>
+  <circle cx="300" cy="320" r="180" fill="#ff9e6d" opacity="0.14"/>
+  <path d="M245 215 Q232 175 258 145 Q272 125 256 98" fill="none" stroke="#fff3e6" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+  <path d="M300 205 Q287 162 313 132 Q328 110 310 82" fill="none" stroke="#fff3e6" stroke-width="6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M355 215 Q342 175 368 145 Q382 125 366 98" fill="none" stroke="#fff3e6" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+  <path d="M395 290 C445 290 445 390 395 390" fill="none" stroke="#d9455f" stroke-width="22" stroke-linecap="round"/>
+  <rect x="200" y="255" width="200" height="190" rx="28" fill="#d9455f"/>
+  <ellipse cx="300" cy="260" rx="100" ry="22" fill="#5e3123"/>
+  <rect x="245" y="242" width="32" height="22" rx="8" fill="#fff7ed"/>
+  <rect x="290" y="236" width="34" height="24" rx="8" fill="#fff7ed"/>
+  <rect x="332" y="245" width="28" height="20" rx="8" fill="#fff7ed"/>
+  <path d="M200 345 L400 345" stroke="#ffd166" stroke-width="10" stroke-dasharray="18 14"/>
+  <ellipse cx="300" cy="462" rx="145" ry="20" fill="#230e1c" opacity="0.45"/>
+  <text x="300" y="545" text-anchor="middle" fill="#ffe5d9" font-family="Georgia, serif" font-size="24" letter-spacing="2">WINTER HOT COCOA</text>
+</svg>

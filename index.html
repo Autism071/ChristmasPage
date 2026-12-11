@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Merry Christmas · 3D 极光手势圣诞树</title>
+    <link rel="icon" type="image/svg+xml" href="./photos/memory-3.svg" />
+  </head>
+  <body>
+    <div id="scene-container"></div>
+
+    <!-- 左上角极光标题与核心按钮 -->
+    <header id="hud-top" class="hud-panel hud-top">
+      <div class="hud-badge">
+        <span class="pulse-dot"></span>
+        <span id="display-badge">Aurora Night · 极光冬夜</span>
+      </div>
+      <h1 id="display-title" class="hud-title">Merry Christmas</h1>
+      <p id="display-blessing" class="hud-blessing">愿这个冬天的星光与极光，都落在你眼里 ✨</p>
+
+      <div class="hud-actions">
+        <button id="btn-camera" class="glass-btn glass-btn-accent" type="button">
+          <span class="btn-icon">📷</span>
+          <span id="btn-camera-label">开启手势</span>
+        </button>
+        <button id="btn-music-toggle" class="glass-btn" type="button">
+          <span class="btn-icon" id="btn-music-icon">🎵</span>
+          <span id="btn-music-label">播放音乐</span>
+        </button>
+        <button id="btn-music-next" class="glass-btn glass-btn-icon" type="button" title="切换下一首音乐">
+          ⏭
+        </button>
+        <button id="btn-customize" class="glass-btn" type="button">
+          <span class="btn-icon">✨</span>
+          <span>自定义内容</span>
+        </button>
+        <button id="btn-hide-ui" class="glass-btn glass-btn-icon" type="button" title="纯净展示模式 (快捷键 H)">
+          👁
+        </button>
+      </div>
+      <div id="music-now-playing" class="music-pill hidden">
+        <span class="eq-dot"></span>
+        <span id="music-track-name">未播放</span>
+      </div>
+    </header>
+
+    <!-- 隐藏 UI 后的角落恢复按钮 -->
+    <button id="btn-show-ui" class="restore-ui-btn hidden" type="button" title="显示界面 (快捷键 H)">
+      显示界面
+    </button>
+
+    <!-- 聚焦照片时的顶部切换浮条 -->
+    <div id="photo-focus-bar" class="photo-focus-bar hidden">
+      <button id="btn-photo-prev" class="glass-btn glass-btn-sm" type="button">◀ 上一张</button>
+      <span id="photo-focus-caption" class="photo-focus-caption">照片 1 / 6</span>
+      <button id="btn-photo-next" class="glass-btn glass-btn-sm" type="button">下一张 ▶</button>
+      <button id="btn-photo-close" class="glass-btn glass-btn-sm" type="button">✕ 返回星河</button>
+    </div>
+
+    <!-- 左下角手势说明与模式快捷切换 -->
+    <footer id="hud-bottom" class="hud-bottom">
+      <div class="mode-pills">
+        <button class="mode-pill active" data-state="TREE" type="button">
+          <span class="mode-emoji">✊</span>
+          <span>握拳 · 圣诞树</span>
+        </button>
+        <button class="mode-pill" data-state="SCATTER" type="button">
+          <span class="mode-emoji">🖐</span>
+          <span>张掌 · 星河散开</span>
+        </button>
+        <button class="mode-pill" data-state="PHOTO_FOCUS" type="button">
+          <span class="mode-emoji">🤏</span>
+          <span>捏合 · 聚焦照片</span>
+        </button>
+      </div>
+      <div id="gesture-status" class="gesture-status">
+        <span class="status-dot idle" id="gesture-status-dot"></span>
+        <span id="gesture-status-text">摄像头未开启（可直接拖拽旋转或点击按钮体验）</span>
+      </div>
+    </footer>
+
+    <!-- 右下角摄像头与手部骨架预览小窗 -->
+    <aside id="camera-pip" class="camera-pip hidden">
+      <video id="webcam-video" autoplay playsinline muted></video>
+      <canvas id="webcam-overlay"></canvas>
+      <div class="pip-footer">
+        <span id="pip-gesture-badge">等待手势</span>
+        <button id="btn-pip-close" class="pip-close" type="button" title="关闭摄像头">✕</button>
+      </div>
+    </aside>
+
+    <!-- 顶部轻提示 Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- 右侧个性化定制抽屉面板 -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+    <aside id="customizer-drawer" class="customizer-drawer hidden" aria-label="个性化设置">
+      <div class="drawer-header">
+        <div>
+          <h2>✨ 个性化定制</h2>
+          <p class="drawer-subtitle">修改祝福语、替换照片、切换背景音乐与配色</p>
+        </div>
+        <button id="btn-drawer-close" class="icon-close-btn" type="button" aria-label="关闭">✕</button>
+      </div>
+
+      <nav class="drawer-tabs">
+        <button class="drawer-tab active" data-tab="blessing" type="button">祝福与主题</button>
+        <button class="drawer-tab" data-tab="photos" type="button">照片相册</button>
+        <button class="drawer-tab" data-tab="music" type="button">背景音乐</button>
+      </nav>
+
+      <div class="drawer-body">
+        <!-- Tab 1: 祝福语与主题 -->
+        <section class="tab-panel active" data-panel="blessing">
+          <div class="form-group">
+            <label for="input-badge">顶部小标签</label>
+            <input id="input-badge" type="text" maxlength="40" placeholder="例如：Aurora Night · 极光冬夜" />
+          </div>
+
+          <div class="form-group">
+            <label for="input-title">主标题</label>
+            <input id="input-title" type="text" maxlength="40" placeholder="例如：Merry Christmas" />
+          </div>
+
+          <div class="form-group">
+            <label for="input-blessing">专属祝福语</label>
+            <textarea
+              id="input-blessing"
+              rows="3"
+              maxlength="140"
+              placeholder="写一句想对 TA 说的话..."
+            ></textarea>
+            <div class="preset-chips">
+              <button class="chip-btn" type="button" data-blessing="愿这个冬天的星光与极光，都落在你眼里 ✨">星光极光</button>
+              <button class="chip-btn" type="button" data-blessing="圣诞快乐，愿岁岁常欢愉，年年皆胜意 🎄">岁岁欢愉</button>
+              <button class="chip-btn" type="button" data-blessing="把整片星空和圣诞树都送给你，节日快乐 💫">星空送你</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>圣诞树与极光主题色</label>
+            <div class="theme-grid" id="theme-grid">
+              <button class="theme-card active" data-theme="classic" type="button">
+                <span class="theme-swatch swatch-classic"></span>
+                <span>经典暖金</span>
+              </button>
+              <button class="theme-card" data-theme="aurora" type="button">
+                <span class="theme-swatch swatch-aurora"></span>
+                <span>冰雪极光</span>
+              </button>
+              <button class="theme-card" data-theme="rose" type="button">
+                <span class="theme-swatch swatch-rose"></span>
+                <span>玫瑰星光</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="drawer-divider"></div>
+          <div class="utility-row">
+            <button id="btn-export-config" class="secondary-btn" type="button">导出 config.json</button>
+            <button id="btn-reset-all" class="danger-btn" type="button">恢复默认设置</button>
+          </div>
+          <p class="helper-note">
+            提示：页面内修改会自动保存在当前浏览器。如果想部署后让对方直接看到你的专属版本，请参考 README 替换 <code>public/</code> 文件或覆盖 <code>public/config.json</code>。
+          </p>
+        </section>
+
+        <!-- Tab 2: 照片相册管理 -->
+        <section class="tab-panel" data-panel="photos">
+          <div class="upload-bar">
+            <label class="primary-btn file-label">
+              <span>＋ 添加新照片（可多选）</span>
+              <input id="input-add-photos" type="file" accept="image/*" multiple hidden />
+            </label>
+            <button id="btn-reset-photos" class="secondary-btn" type="button">恢复示例图</button>
+          </div>
+          <p class="helper-note">
+            支持 JPG / PNG / WebP / SVG。点击下方照片卡片可随时<strong>预览聚焦</strong>、<strong>修改底部标题</strong>、<strong>单独替换</strong>或<strong>删除</strong>。
+          </p>
+          <input id="input-replace-photo" type="file" accept="image/*" hidden />
+          <div id="photo-list" class="photo-list"></div>
+        </section>
+
+        <!-- Tab 3: 背景音乐管理 -->
+        <section class="tab-panel" data-panel="music">
+          <div class="music-controls-card">
+            <div class="music-controls-row">
+              <button id="btn-drawer-music-prev" class="secondary-btn" type="button">⏮ 上一首</button>
+              <button id="btn-drawer-music-toggle" class="primary-btn" type="button">▶ 播放</button>
+              <button id="btn-drawer-music-next" class="secondary-btn" type="button">下一首 ⏭</button>
+            </div>
+            <div class="volume-row">
+              <span>音量</span>
+              <input id="input-volume" type="range" min="0" max="1" step="0.02" value="0.55" />
+              <span id="volume-value">55%</span>
+            </div>
+          </div>
+
+          <div class="upload-bar">
+            <label class="primary-btn file-label">
+              <span>＋ 上传本地音乐 (MP3 / WAV / OGG)</span>
+              <input id="input-add-music" type="file" accept="audio/*" hidden />
+            </label>
+          </div>
+
+          <div id="track-list" class="track-list"></div>
+          <p class="helper-note">
+            提示：内置 3 首离线八音盒旋律；本地上传的音频仅在当前会话生效，若要永久内置自己的歌曲，请把音频放进 <code>public/music/</code> 并在 <code>public/config.json</code> 中登记。
+          </p>
+        </section>
+      </div>
+    </aside>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

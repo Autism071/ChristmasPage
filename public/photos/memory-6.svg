@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="50%" stop-color="#1c2541"/>
+      <stop offset="100%" stop-color="#3a506b"/>
+    </linearGradient>
+    <radialGradient id="heartGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff8fab" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#ff8fab" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg6)"/>
+  <circle cx="300" cy="285" r="190" fill="url(#heartGlow)"/>
+  <g stroke="#d8f3ff" stroke-width="5" stroke-linecap="round" opacity="0.85">
+    <line x1="300" y1="150" x2="300" y2="410"/>
+    <line x1="170" y1="280" x2="430" y2="280"/>
+    <line x1="208" y1="188" x2="392" y2="372"/>
+    <line x1="392" y1="188" x2="208" y2="372"/>
+  </g>
+  <circle cx="300" cy="280" r="24" fill="#fff3b0"/>
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="110" cy="120" r="4"/><circle cx="480" cy="140" r="3"/><circle cx="130" cy="420" r="3.5"/>
+    <circle cx="470" cy="410" r="4"/><circle cx="220" cy="110" r="2.5"/><circle cx="390" cy="95" r="3"/>
+  </g>
+  <text x="300" y="510" text-anchor="middle" fill="#fff3e0" font-family="Georgia, serif" font-size="28" letter-spacing="3">MERRY &amp; BRIGHT</text>
+  <text x="300" y="548" text-anchor="middle" fill="#a8dadc" font-family="sans-serif" font-size="18" letter-spacing="4">WISH YOU JOY ALWAYS</text>
+</svg>

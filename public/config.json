@@ -1,0 +1,39 @@
+{
+  "badge": "Aurora Night · 极光冬夜",
+  "title": "Merry Christmas",
+  "blessing": "愿这个冬天的星光与极光，都落在你眼里 ✨",
+  "theme": "classic",
+  "photos": [
+    {
+      "id": "preset-1",
+      "title": "极光下的冬夜",
+      "src": "./photos/memory-1.svg"
+    },
+    {
+      "id": "preset-2",
+      "title": "暖灯圣诞小屋",
+      "src": "./photos/memory-2.svg"
+    },
+    {
+      "id": "preset-3",
+      "title": "星河与圣诞树",
+      "src": "./photos/memory-3.svg"
+    },
+    {
+      "id": "preset-4",
+      "title": "雪夜里的热可可",
+      "src": "./photos/memory-4.svg"
+    },
+    {
+      "id": "preset-5",
+      "title": "给你的圣诞礼物",
+      "src": "./photos/memory-5.svg"
+    },
+    {
+      "id": "preset-6",
+      "title": "岁岁常欢愉",
+      "src": "./photos/memory-6.svg"
+    }
+  ],
+  "customMusic": []
+}

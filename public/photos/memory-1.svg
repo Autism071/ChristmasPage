@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#06142e"/>
+      <stop offset="55%" stop-color="#0d2c4a"/>
+      <stop offset="100%" stop-color="#183f5b"/>
+    </linearGradient>
+    <linearGradient id="aur1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34f5c5" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#34f5c5" stop-opacity="0.72"/>
+      <stop offset="70%" stop-color="#7c5cff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#34f5c5" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="moon1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff9db"/>
+      <stop offset="50%" stop-color="#ffe699" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#ffe699" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#sky1)"/>
+  <circle cx="460" cy="120" r="85" fill="url(#moon1)"/>
+  <circle cx="460" cy="120" r="34" fill="#fffbe6"/>
+  <path d="M-20 260 Q140 90 310 190 T620 130 L620 310 Q420 220 260 300 T-20 350 Z" fill="url(#aur1)"/>
+  <path d="M-10 210 Q180 140 360 220 T620 180 L620 260 Q400 290 200 230 T-10 280 Z" fill="url(#aur1)" opacity="0.55"/>
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="80" cy="70" r="2.2"/><circle cx="150" cy="110" r="1.5"/><circle cx="230" cy="60" r="2"/>
+    <circle cx="320" cy="95" r="2.5"/><circle cx="520" cy="70" r="1.8"/><circle cx="110" cy="180" r="1.6"/>
+    <circle cx="280" cy="160" r="1.4"/><circle cx="390" cy="150" r="2"/>
+  </g>
+  <polygon points="0,470 130,310 250,470" fill="#0d233a"/>
+  <polygon points="150,470 320,280 480,470" fill="#102b47"/>
+  <polygon points="360,470 510,320 600,430 600,470" fill="#0a1d32"/>
+  <polygon points="130,310 100,348 122,340 135,356 156,343" fill="#d9f2ff" opacity="0.65"/>
+  <polygon points="320,280 285,326 312,315 328,334 352,318" fill="#d9f2ff" opacity="0.72"/>
+  <rect y="460" width="600" height="140" fill="#d8ecfa"/>
+  <path d="M0 465 Q180 440 340 468 T600 455 L600 600 L0 600 Z" fill="#eaf6ff"/>
+  <g fill="#123048">
+    <circle cx="270" cy="442" r="14"/><rect x="260" y="456" width="20" height="36" rx="8"/>
+    <circle cx="316" cy="446" r="13"/><rect x="306" y="459" width="20" height="33" rx="8"/>
+  </g>
+  <text x="300" y="555" text-anchor="middle" fill="#1a3b5c" font-family="Georgia, serif" font-size="24" letter-spacing="2">AURORA WINTER NIGHT</text>
+</svg>

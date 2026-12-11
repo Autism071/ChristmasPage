@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d1b38"/>
+      <stop offset="100%" stop-color="#1d3557"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg5)"/>
+  <g fill="#ffe89e" opacity="0.7">
+    <circle cx="110" cy="110" r="4"/><circle cx="490" cy="100" r="3"/><circle cx="160" cy="190" r="2.5"/>
+    <circle cx="450" cy="200" r="3.5"/><circle cx="300" cy="80" r="3"/><circle cx="85" cy="290" r="2.5"/>
+    <circle cx="520" cy="310" r="3"/>
+  </g>
+  <rect x="195" y="255" width="210" height="190" rx="12" fill="#e63946"/>
+  <rect x="180" y="218" width="240" height="52" rx="10" fill="#ff4d5a"/>
+  <rect x="282" y="218" width="36" height="227" fill="#ffd166"/>
+  <rect x="195" y="332" width="210" height="34" fill="#ffd166"/>
+  <path d="M300 220 C255 155 190 175 232 220 Z" fill="#ffd166"/>
+  <path d="M300 220 C345 155 410 175 368 220 Z" fill="#ffd166"/>
+  <circle cx="300" cy="218" r="14" fill="#ffbe3b"/>
+  <ellipse cx="300" cy="462" rx="150" ry="20" fill="#071022" opacity="0.5"/>
+  <text x="300" y="545" text-anchor="middle" fill="#ffe8a3" font-family="Georgia, serif" font-size="24" letter-spacing="2">A GIFT FOR YOU</text>
+</svg>
