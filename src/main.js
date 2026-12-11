@@ -1,16 +1,33 @@
 import './style.css';
 import {
-  clearUserConfig,
+  blobToDataUrl,
+  clearAllUserConfig,
+  clearSavedPhotos,
   loadAppConfig,
-  saveUserConfig,
+  savePhotosConfig,
+  saveTextConfig,
 } from './config/defaultConfig.js';
+import {
+  deleteLocalMusicTrack,
+  loadLocalMusicTracks,
+  saveLocalMusicTrack,
+} from './config/localMediaStore.js';
 import { ChristmasScene, SCENE_STATES } from './scene/ChristmasScene.js';
 import { GestureController, GESTURES } from './interaction/GestureController.js';
 import { MusicManager } from './audio/MusicManager.js';
 import { UIManager } from './ui/UIManager.js';
 
+function revokePhotoUrlIfNeeded(photo) {
+  if (photo?.isObjectUrl && photo.src) {
+    URL.revokeObjectURL(photo.src);
+  }
+}
+
 async function bootstrap() {
-  const { config, baseConfig } = await loadAppConfig();
+  const [{ config, baseConfig }, localMusicTracks] = await Promise.all([
+    loadAppConfig(),
+    loadLocalMusicTracks(),
+  ]);
   let appConfig = { ...config, photos: [...(config.photos || [])] };
 
   const sceneContainer = document.getElementById('scene-container');
@@ -22,10 +39,14 @@ async function bootstrap() {
   let musicManager;
   let ui;
 
-  const persist = (showQuotaWarn = false) => {
-    const res = saveUserConfig(appConfig);
-    if (showQuotaWarn && !res.persistedPhotos) {
-      ui.showToast('照片较多超出浏览器缓存上限，本次展示有效，刷新后需重新上传');
+  const persistText = () => {
+    saveTextConfig(appConfig);
+  };
+
+  const persistPhotos = async (showWarn = false) => {
+    const ok = await savePhotosConfig(appConfig.photos);
+    if (showWarn && !ok) {
+      ui.showToast('当前浏览器禁用了本地数据库，照片仅在本次打开有效');
     }
   };
 
@@ -45,9 +66,19 @@ async function bootstrap() {
     onPrevMusic: () => musicManager.prevTrack(),
     onSelectTrack: (idx) => musicManager.selectTrack(idx, true),
     onVolumeChange: (val) => musicManager.setVolume(val),
-    onAddMusicFile: (file) => {
+    onAddMusicFile: async (file) => {
       const track = musicManager.addUploadedTrack(file);
-      ui.showToast(`已切换背景音乐：${track.title}`);
+      const saved = await saveLocalMusicTrack(track);
+      ui.showToast(
+        saved
+          ? `已切换并保存在本机：${track.title}`
+          : `已切换背景音乐（仅本次有效）：${track.title}`
+      );
+    },
+    onDeleteMusicTrack: async (trackId) => {
+      musicManager.removeUploadedTrack(trackId);
+      await deleteLocalMusicTrack(trackId);
+      ui.showToast('已从本机移除该歌曲');
     },
     onSelectSceneState: (targetState) => {
       if (targetState === SCENE_STATES.PHOTO_FOCUS) {
@@ -68,65 +99,79 @@ async function bootstrap() {
       appConfig.title = title;
       appConfig.blessing = blessing;
       ui.renderConfig(appConfig);
-      persist(false);
+      persistText();
     },
     onThemeChange: (themeId) => {
       appConfig.theme = themeId;
       scene.applyTheme(themeId);
       ui.renderConfig(appConfig);
-      persist(false);
+      persistText();
       ui.showToast('已切换圣诞树主题配色');
     },
-    onAddPhotos: (addedList) => {
+    onAddPhotos: async (addedList) => {
       appConfig.photos = [...appConfig.photos, ...addedList];
       scene.setPhotos(appConfig.photos);
       ui.renderConfig(appConfig);
-      persist(true);
-      ui.showToast(`已添加 ${addedList.length} 张照片`);
+      await persistPhotos(true);
+      ui.showToast(`已添加 ${addedList.length} 张照片（仅保存在本机）`);
     },
-    onReplacePhoto: (index, dataUrl, newTitle) => {
-      if (!appConfig.photos[index]) return;
+    onReplacePhoto: async (index, media, newTitle) => {
+      const oldPhoto = appConfig.photos[index];
+      if (!oldPhoto) return;
+      revokePhotoUrlIfNeeded(oldPhoto);
       appConfig.photos[index] = {
-        ...appConfig.photos[index],
-        src: dataUrl,
-        title: newTitle || appConfig.photos[index].title,
+        ...oldPhoto,
+        src: media.src,
+        blob: media.blob,
+        isObjectUrl: media.isObjectUrl,
+        title: newTitle || oldPhoto.title,
       };
       scene.setPhotos(appConfig.photos);
       ui.renderConfig(appConfig);
-      persist(true);
-      ui.showToast('照片已替换');
+      await persistPhotos(true);
+      ui.showToast('照片已替换（仅保存在本机）');
     },
-    onRenamePhoto: (index, title) => {
+    onRenamePhoto: async (index, title) => {
       if (!appConfig.photos[index]) return;
       appConfig.photos[index] = { ...appConfig.photos[index], title };
       scene.setPhotos(appConfig.photos);
-      persist(false);
+      await persistPhotos(false);
     },
-    onDeletePhoto: (index) => {
+    onDeletePhoto: async (index) => {
       if (appConfig.photos.length <= 1) {
         ui.showToast('至少保留 1 张照片，你也可以直接替换它');
         return;
       }
+      revokePhotoUrlIfNeeded(appConfig.photos[index]);
       appConfig.photos = appConfig.photos.filter((_, i) => i !== index);
       scene.setPhotos(appConfig.photos);
       ui.renderConfig(appConfig);
-      persist(false);
+      await persistPhotos(false);
       ui.showToast('已删除该照片');
     },
-    onResetPhotos: () => {
+    onResetPhotos: async () => {
+      appConfig.photos.forEach(revokePhotoUrlIfNeeded);
+      await clearSavedPhotos();
       appConfig.photos = [...baseConfig.photos];
       scene.setPhotos(appConfig.photos);
       ui.renderConfig(appConfig);
-      persist(false);
       ui.showToast('已恢复默认示例照片');
     },
-    onExportConfig: () => {
+    onExportConfig: async () => {
+      const exportedPhotos = [];
+      for (const p of appConfig.photos) {
+        let exportedSrc = p.src;
+        if (p.blob instanceof Blob) {
+          exportedSrc = await blobToDataUrl(p.blob);
+        }
+        exportedPhotos.push({ id: p.id, title: p.title, src: exportedSrc });
+      }
       const exportData = {
         badge: appConfig.badge,
         title: appConfig.title,
         blessing: appConfig.blessing,
         theme: appConfig.theme,
-        photos: appConfig.photos,
+        photos: exportedPhotos,
         customMusic: appConfig.customMusic || [],
       };
       const blob = new Blob([JSON.stringify(exportData, null, 2)], {
@@ -140,13 +185,15 @@ async function bootstrap() {
       URL.revokeObjectURL(url);
       ui.showToast('已导出 config.json，可覆盖到 public/config.json');
     },
-    onResetAll: () => {
-      clearUserConfig();
+    onResetAll: async () => {
+      appConfig.photos.forEach(revokePhotoUrlIfNeeded);
+      await clearAllUserConfig();
+      musicManager.clearUploadedTracks();
       appConfig = { ...baseConfig, photos: [...baseConfig.photos] };
       scene.applyTheme(appConfig.theme);
       scene.setPhotos(appConfig.photos);
       ui.renderConfig(appConfig);
-      ui.showToast('已恢复全部默认设置');
+      ui.showToast('已清空本机自定义缓存并恢复默认');
     },
   });
 
@@ -157,8 +204,8 @@ async function bootstrap() {
     },
   });
 
-  // 初始化音乐管理器
-  musicManager = new MusicManager(appConfig.customMusic || [], {
+  // 初始化音乐管理器（自动恢复本机 IndexedDB 存过的音乐）
+  musicManager = new MusicManager(appConfig.customMusic || [], localMusicTracks, {
     onChange: (musicState) => ui.renderMusicState(musicState),
   });
   ui.renderMusicState({

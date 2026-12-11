@@ -676,6 +676,16 @@ body {
   text-align: center;
 }
 
+.privacy-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(52, 245, 197, 0.28);
+  background: rgba(52, 245, 197, 0.08);
+  color: #ccfcef;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
 .helper-note {
   font-size: 12px;
   line-height: 1.55;
@@ -798,14 +808,12 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 6px 10px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: #e4f3ff;
   font-size: 13px;
-  cursor: pointer;
-  text-align: left;
   transition: all 0.2s ease;
 }
 
@@ -819,10 +827,47 @@ body {
   color: #fff6d6;
 }
 
+.track-select-btn {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .track-tag {
   font-size: 11px;
   opacity: 0.75;
   flex-shrink: 0;
+}
+
+.track-del-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(251, 113, 133, 0.35);
+  background: rgba(251, 113, 133, 0.12);
+  color: #fecdd3;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.track-del-btn:hover {
+  background: rgba(251, 113, 133, 0.32);
 }
 
 /* 移动端/平板适配 */

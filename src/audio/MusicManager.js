@@ -65,7 +65,7 @@ const BUILTIN_MELODIES = [
 ];
 
 export class MusicManager {
-  constructor(customTracks = [], callbacks = {}) {
+  constructor(customTracks = [], persistedLocalTracks = [], callbacks = {}) {
     this.callbacks = callbacks;
     this.tracks = [
       ...BUILTIN_MELODIES,
@@ -75,6 +75,7 @@ export class MusicManager {
         type: 'audio',
         src: t.src,
       })),
+      ...persistedLocalTracks,
     ];
 
     this.currentIndex = 0;
@@ -250,14 +251,70 @@ export class MusicManager {
     const cleanName = file.name.replace(/\.[^/.]+$/, '');
     const track = {
       id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      title: `${cleanName}（本地上传）`,
+      title: `${cleanName}（本地）`,
       type: 'audio',
       src: url,
+      blob: file,
       isUploaded: true,
+      isObjectUrl: true,
+      createdAt: Date.now(),
     };
     this.tracks.push(track);
     this.selectTrack(this.tracks.length - 1, true);
     return track;
+  }
+
+  removeUploadedTrack(trackId) {
+    const idx = this.tracks.findIndex((t) => t.id === trackId && t.isUploaded);
+    if (idx < 0) return false;
+    const removed = this.tracks[idx];
+    const wasCurrent = idx === this.currentIndex;
+    const wasPlaying = this.isPlaying;
+
+    if (wasCurrent) {
+      this._stopAllPlayback();
+    }
+    if (removed.isObjectUrl && removed.src) {
+      URL.revokeObjectURL(removed.src);
+    }
+
+    this.tracks.splice(idx, 1);
+    if (this.currentIndex >= this.tracks.length) {
+      this.currentIndex = 0;
+    } else if (idx < this.currentIndex) {
+      this.currentIndex -= 1;
+    }
+
+    if (wasCurrent && wasPlaying) {
+      this.play();
+    } else {
+      this._emitChange();
+    }
+    return true;
+  }
+
+  clearUploadedTracks() {
+    const cur = this.getCurrentTrack();
+    const curWasUploaded = cur?.isUploaded;
+    const wasPlaying = this.isPlaying;
+    if (curWasUploaded) {
+      this._stopAllPlayback();
+      this.isPlaying = false;
+    }
+    this.tracks.forEach((t) => {
+      if (t.isUploaded && t.isObjectUrl && t.src) {
+        URL.revokeObjectURL(t.src);
+      }
+    });
+    this.tracks = this.tracks.filter((t) => !t.isUploaded);
+    if (this.currentIndex >= this.tracks.length) {
+      this.currentIndex = 0;
+    }
+    if (curWasUploaded && wasPlaying) {
+      this.play();
+    } else {
+      this._emitChange();
+    }
   }
 
   setVolume(val) {

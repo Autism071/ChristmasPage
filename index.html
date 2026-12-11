@@ -167,6 +167,9 @@
 
         <!-- Tab 2: 照片相册管理 -->
         <section class="tab-panel" data-panel="photos">
+          <div class="privacy-banner">
+            🔒 <strong>本机隐私存储</strong>：您添加/替换的照片仅保存在当前设备的浏览器本地（IndexedDB），<strong>不会上传至任何服务器</strong>，刷新页面依然保留。
+          </div>
           <div class="upload-bar">
             <label class="primary-btn file-label">
               <span>＋ 添加新照片（可多选）</span>
@@ -183,6 +186,9 @@
 
         <!-- Tab 3: 背景音乐管理 -->
         <section class="tab-panel" data-panel="music">
+          <div class="privacy-banner">
+            🔒 <strong>本机隐私存储</strong>：上传的本地音乐同样仅保存在当前设备浏览器（IndexedDB），<strong>不经过服务器</strong>，下次打开可直接继续播放。
+          </div>
           <div class="music-controls-card">
             <div class="music-controls-row">
               <button id="btn-drawer-music-prev" class="secondary-btn" type="button">⏮ 上一首</button>
@@ -198,14 +204,14 @@
 
           <div class="upload-bar">
             <label class="primary-btn file-label">
-              <span>＋ 上传本地音乐 (MP3 / WAV / OGG)</span>
+              <span>＋ 添加本地音乐 (MP3 / WAV / OGG)</span>
               <input id="input-add-music" type="file" accept="audio/*" hidden />
             </label>
           </div>
 
           <div id="track-list" class="track-list"></div>
           <p class="helper-note">
-            提示：内置 3 首离线八音盒旋律；本地上传的音频仅在当前会话生效，若要永久内置自己的歌曲，请把音频放进 <code>public/music/</code> 并在 <code>public/config.json</code> 中登记。
+            提示：内置 3 首离线八音盒旋律；本地添加的歌曲会自动保存在本机浏览器，点击歌曲右侧 <code>✕</code> 可随时移除。
           </p>
         </section>
       </div>

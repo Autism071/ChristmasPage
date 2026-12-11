@@ -1,4 +1,4 @@
-import { compressImageFile } from '../config/defaultConfig.js';
+import { compressImageToBlob } from '../config/defaultConfig.js';
 import { SCENE_STATES } from '../scene/ChristmasScene.js';
 
 export class UIManager {
@@ -152,7 +152,7 @@ export class UIManager {
     this.el.btnExportConfig.addEventListener('click', () => this.handlers.onExportConfig());
     this.el.btnResetAll.addEventListener('click', () => this.handlers.onResetAll());
 
-    // 上传多张新照片
+    // 上传多张新照片（纯本机压缩存入 IndexedDB，不上传服务器）
     this.el.inputAddPhotos.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       e.target.value = '';
@@ -161,12 +161,14 @@ export class UIManager {
       const added = [];
       for (const file of files) {
         try {
-          const dataUrl = await compressImageFile(file);
+          const { blob, src, isObjectUrl } = await compressImageToBlob(file);
           const cleanName = file.name.replace(/\.[^/.]+$/, '');
           added.push({
             id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             title: cleanName.slice(0, 18) || '珍藏照片',
-            src: dataUrl,
+            src,
+            blob,
+            isObjectUrl,
           });
         } catch (err) {
           console.warn('处理上传照片失败:', err);
@@ -183,9 +185,9 @@ export class UIManager {
       e.target.value = '';
       if (!file || this.replaceTargetIndex < 0) return;
       try {
-        const dataUrl = await compressImageFile(file);
+        const { blob, src, isObjectUrl } = await compressImageToBlob(file);
         const cleanName = file.name.replace(/\.[^/.]+$/, '');
-        this.handlers.onReplacePhoto(this.replaceTargetIndex, dataUrl, cleanName);
+        this.handlers.onReplacePhoto(this.replaceTargetIndex, { blob, src, isObjectUrl }, cleanName);
       } catch {
         this.showToast('图片解析失败，请尝试其他图片');
       } finally {
@@ -342,20 +344,38 @@ export class UIManager {
 
     this.el.trackList.innerHTML = '';
     tracks.forEach((t, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `track-item${idx === currentIndex ? ' active' : ''}`;
+      const row = document.createElement('div');
+      row.className = `track-item${idx === currentIndex ? ' active' : ''}`;
 
-      const nameSpan = document.createElement('span');
-      nameSpan.textContent = `${idx === currentIndex && isPlaying ? '♪ ' : ''}${t.title}`;
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'track-select-btn';
+      selectBtn.textContent = `${idx === currentIndex && isPlaying ? '♪ ' : ''}${t.title}`;
+      selectBtn.addEventListener('click', () => this.handlers.onSelectTrack(idx));
+
+      const rightWrap = document.createElement('div');
+      rightWrap.className = 'track-right';
 
       const tagSpan = document.createElement('span');
       tagSpan.className = 'track-tag';
-      tagSpan.textContent = t.type === 'synth' ? '内置' : t.isUploaded ? '本地' : '自定义';
+      tagSpan.textContent = t.type === 'synth' ? '内置' : t.isUploaded ? '本机' : '自定义';
+      rightWrap.appendChild(tagSpan);
 
-      btn.append(nameSpan, tagSpan);
-      btn.addEventListener('click', () => this.handlers.onSelectTrack(idx));
-      this.el.trackList.appendChild(btn);
+      if (t.isUploaded) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'track-del-btn';
+        delBtn.title = '从本机移除该歌曲';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          this.handlers.onDeleteMusicTrack(t.id);
+        });
+        rightWrap.appendChild(delBtn);
+      }
+
+      row.append(selectBtn, rightWrap);
+      this.el.trackList.appendChild(row);
     });
 
     if (notice) {

@@ -1,3 +1,10 @@
+import {
+  clearAllLocalMedia,
+  clearLocalPhotos,
+  loadLocalPhotos,
+  saveLocalPhotos,
+} from './localMediaStore.js';
+
 const STORAGE_KEY = 'aurora_gesture_christmas_tree_v1';
 
 export const THEMES = {
@@ -78,23 +85,41 @@ export async function loadAppConfig() {
     console.warn('读取 public/config.json 失败，使用默认配置:', err);
   }
 
-  let saved = null;
+  let savedText = null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      saved = JSON.parse(raw);
+      savedText = JSON.parse(raw);
     }
   } catch (err) {
-    console.warn('读取本地缓存配置失败:', err);
+    console.warn('读取本地文字配置失败:', err);
+  }
+
+  // 优先从大容量 IndexedDB 读取访客本机保存的照片；兼容旧版 localStorage 照片数据
+  let localPhotos = await loadLocalPhotos();
+  if (!localPhotos && savedText && Array.isArray(savedText.photos) && savedText.photos.length > 0) {
+    localPhotos = savedText.photos;
+    await saveLocalPhotos(localPhotos);
+    // 迁移后从 localStorage 移除大图，释放配额
+    saveTextConfig({
+      badge: savedText.badge || baseConfig.badge,
+      title: savedText.title || baseConfig.title,
+      blessing: savedText.blessing ?? baseConfig.blessing,
+      theme: savedText.theme || baseConfig.theme,
+    });
   }
 
   const merged = {
     ...baseConfig,
-    ...(saved || {}),
-    photos:
-      saved && Array.isArray(saved.photos) && saved.photos.length > 0
-        ? saved.photos
-        : baseConfig.photos,
+    ...(savedText
+      ? {
+          badge: savedText.badge || baseConfig.badge,
+          title: savedText.title || baseConfig.title,
+          blessing: savedText.blessing ?? baseConfig.blessing,
+          theme: savedText.theme || baseConfig.theme,
+        }
+      : {}),
+    photos: localPhotos && localPhotos.length > 0 ? localPhotos : baseConfig.photos,
     customMusic: baseConfig.customMusic,
   };
 
@@ -104,62 +129,82 @@ export async function loadAppConfig() {
   };
 }
 
-export function saveUserConfig(config) {
+export function saveTextConfig(config) {
   const payload = {
     badge: config.badge,
     title: config.title,
     blessing: config.blessing,
     theme: config.theme,
-    photos: config.photos,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    return { saved: true, persistedPhotos: true };
-  } catch (err) {
-    // 如果上传照片太多超出 localStorage 额度，保留文字与主题配置
-    try {
-      const litePayload = {
-        badge: config.badge,
-        title: config.title,
-        blessing: config.blessing,
-        theme: config.theme,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(litePayload));
-      return { saved: true, persistedPhotos: false };
-    } catch {
-      return { saved: false, persistedPhotos: false };
-    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
-export function clearUserConfig() {
+export async function savePhotosConfig(photos) {
+  return saveLocalPhotos(photos);
+}
+
+export async function clearSavedPhotos() {
+  await clearLocalPhotos();
+}
+
+export async function clearAllUserConfig() {
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     // ignore
   }
+  await clearAllLocalMedia();
 }
 
-export function compressImageFile(file, maxSize = 960, quality = 0.84) {
+// 压缩为高质量 JPEG Blob（存入 IndexedDB 更省内存、支持数十张高清照）
+export function compressImageToBlob(file, maxSize = 1280, quality = 0.88) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('解析图片失败'));
+    };
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            reject(new Error('压缩图片失败'));
+            return;
+          }
+          resolve({
+            blob,
+            src: URL.createObjectURL(blob),
+            isObjectUrl: true,
+          });
+        },
+        'image/jpeg',
+        quality
+      );
+    };
+    img.src = objectUrl;
+  });
+}
+
+export function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('读取图片失败'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('解析图片失败'));
-      img.onload = () => {
-        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('转换图片数据失败'));
+    reader.readAsDataURL(blob);
   });
 }
