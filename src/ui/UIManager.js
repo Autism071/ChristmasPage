@@ -27,6 +27,11 @@ export class UIManager {
       btnMusicLabel: document.getElementById('btn-music-label'),
       btnMusicNext: document.getElementById('btn-music-next'),
       btnCustomize: document.getElementById('btn-customize'),
+      btnLanShare: document.getElementById('btn-lan-share'),
+      lanShareCard: document.getElementById('lan-share-card'),
+      btnLanClose: document.getElementById('btn-lan-close'),
+      lanUrlList: document.getElementById('lan-url-list'),
+      lanShareTip: document.getElementById('lan-share-tip'),
       btnHideUi: document.getElementById('btn-hide-ui'),
       btnShowUi: document.getElementById('btn-show-ui'),
 
@@ -95,6 +100,12 @@ export class UIManager {
     });
 
     this.el.btnCustomize.addEventListener('click', () => this.openDrawer());
+    this.el.btnLanShare.addEventListener('click', () => {
+      this.el.lanShareCard.classList.toggle('hidden');
+    });
+    this.el.btnLanClose.addEventListener('click', () => {
+      this.el.lanShareCard.classList.add('hidden');
+    });
     this.el.btnDrawerClose.addEventListener('click', () => this.closeDrawer());
     this.el.drawerBackdrop.addEventListener('click', () => this.closeDrawer());
 
@@ -392,6 +403,43 @@ export class UIManager {
     this.el.btnCamera.classList.toggle('active', active);
     this.el.btnCameraLabel.textContent = active ? '关闭手势' : loading ? '启动中…' : '开启手势';
     this.el.cameraPip.classList.toggle('hidden', !active);
+  }
+
+  renderLanInfo(info) {
+    if (!info || !Array.isArray(info.urls) || info.urls.length === 0) return;
+
+    this.el.btnLanShare.classList.remove('hidden');
+    this.el.lanUrlList.innerHTML = '';
+
+    info.urls.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'lan-url-row';
+
+      const code = document.createElement('span');
+      code.className = 'lan-url-text';
+      code.textContent = item.url;
+      code.title = `${item.url} (${item.name})`;
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'lan-copy-btn';
+      copyBtn.textContent = '复制';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(item.url);
+          this.showToast(`已复制连接地址：${item.url}`);
+        } catch {
+          this.showToast(`请手动复制：${item.url}`);
+        }
+      });
+
+      row.append(code, copyBtn);
+      this.el.lanUrlList.appendChild(row);
+    });
+
+    this.el.lanShareTip.textContent = info.isHttps
+      ? '已开启局域网 HTTPS：同一 Wi-Fi 下的手机输入上方地址并放行自签名证书即可开启手势。'
+      : '当前为 HTTP 模式（手机可浏览与触控）；如需手机开启摄像头手势，请运行 npm run dev:https 或 npm run preview:https。';
   }
 
   renderDetectedGesture(label) {

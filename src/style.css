@@ -193,6 +193,92 @@ body {
   text-overflow: ellipsis;
 }
 
+.lan-share-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(6, 20, 38, 0.82);
+  border: 1px solid rgba(52, 245, 197, 0.35);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  max-width: 400px;
+}
+
+.lan-share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #bdfef0;
+}
+
+.lan-close-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.lan-close-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.lan-url-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lan-url-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(160, 224, 255, 0.18);
+}
+
+.lan-url-text {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  color: #fff5cc;
+  user-select: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lan-copy-btn {
+  padding: 3px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(52, 245, 197, 0.45);
+  background: rgba(52, 245, 197, 0.14);
+  color: #d7fff4;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.lan-copy-btn:hover {
+  background: rgba(52, 245, 197, 0.28);
+}
+
+.lan-share-tip {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
 .eq-dot {
   width: 7px;
   height: 7px;

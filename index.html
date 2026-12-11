@@ -34,9 +34,21 @@
           <span class="btn-icon">✨</span>
           <span>自定义内容</span>
         </button>
+        <button id="btn-lan-share" class="glass-btn hidden" type="button" title="查看同局域网其他设备连接地址">
+          <span class="btn-icon">📱</span>
+          <span>局域网地址</span>
+        </button>
         <button id="btn-hide-ui" class="glass-btn glass-btn-icon" type="button" title="纯净展示模式 (快捷键 H)">
           👁
         </button>
+      </div>
+      <div id="lan-share-card" class="lan-share-card hidden">
+        <div class="lan-share-head">
+          <span>📡 其他设备（同 Wi-Fi）连接地址</span>
+          <button id="btn-lan-close" class="lan-close-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div id="lan-url-list" class="lan-url-list"></div>
+        <p id="lan-share-tip" class="lan-share-tip"></p>
       </div>
       <div id="music-now-playing" class="music-pill hidden">
         <span class="eq-dot"></span>

@@ -246,6 +246,18 @@ async function bootstrap() {
   ui.renderConfig(appConfig);
   ui.renderSceneState(SCENE_STATES.TREE, null, -1, appConfig.photos.length);
 
+  // 如果是本地 Vite 局域网运行，自动获取并展示其他设备连接地址（公网部署时自动隐藏）
+  fetch('./__lan-info.json', { cache: 'no-store' })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((info) => {
+      if (info && info.urls && info.urls.length > 0) {
+        ui.renderLanInfo(info);
+      }
+    })
+    .catch(() => {
+      // 静态托管环境无此接口，静默忽略
+    });
+
   // 键盘快捷键兜底支持
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
