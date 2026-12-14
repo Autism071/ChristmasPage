@@ -49,7 +49,8 @@ body {
 
 /* 开场流星动画字幕与跳过按钮 */
 body.intro-playing .hud-top,
-body.intro-playing .hud-bottom {
+body.intro-playing .hud-bottom,
+body.intro-playing .camera-pip {
   opacity: 0;
   pointer-events: none;
   transform: translateY(8px);
@@ -503,6 +504,7 @@ body.intro-playing .hud-bottom {
   border: 1px solid rgba(52, 245, 197, 0.42);
   background: rgba(4, 12, 24, 0.85);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48);
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
 .camera-pip video,

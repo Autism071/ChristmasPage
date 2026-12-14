@@ -235,9 +235,11 @@ async function bootstrap() {
       ui.renderCameraStatus(status, message);
     },
     onHandMove: (active, normX, normY) => {
+      if (scene.isIntroRunning()) return;
       scene.setHandOrbit(active, normX, normY);
     },
     onGestureChange: (gesture) => {
+      if (scene.isIntroRunning()) return;
       if (gesture === GESTURES.FIST) {
         ui.renderDetectedGesture('✊ 握拳 · 圣诞树');
         scene.setState(SCENE_STATES.TREE);
@@ -254,6 +256,9 @@ async function bootstrap() {
       }
     },
   });
+
+  // 默认自动开启手势模式（后台预热模型并请求摄像头；若设备无摄像头或未授权则自动降级为鼠标/触控模式）
+  gestureController.start();
 
   // 渲染初始配置与状态
   ui.renderConfig(appConfig);
