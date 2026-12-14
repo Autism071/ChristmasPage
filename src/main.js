@@ -211,6 +211,9 @@ async function bootstrap() {
     onIntroStateChange: (playing) => {
       ui.setIntroPlaying(playing);
     },
+    onIntroPhaseChange: (phase) => {
+      ui.setIntroPhase(phase);
+    },
   });
   ui.setIntroPlaying(scene.isIntroRunning());
 

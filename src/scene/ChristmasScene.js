@@ -60,7 +60,8 @@ export class ChristmasScene {
     this.treeSystem = new ChristmasTreeSystem(this.scene, theme, this.isMobile);
     this.photoGallery = new PhotoGallery(this.scene);
     this.photoGallery.setPhotos(initialConfig.photos || []);
-    this.introMeteor = new IntroMeteorSequence(this.scene, { isMobile: this.isMobile, duration: 5.6 });
+    this.introMeteor = new IntroMeteorSequence(this.scene, { isMobile: this.isMobile, duration: 9.8 });
+    this._lastIntroPhase = '';
 
     this._bindEvents();
     this.clock = new THREE.Clock();
@@ -76,7 +77,7 @@ export class ChristmasScene {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
 
-    this.camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 220);
+    this.camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 320);
     this.camera.position.set(0, 2.2, this.camRadius);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -383,6 +384,13 @@ export class ChristmasScene {
       this.photoGallery.group.scale.setScalar(Math.max(0.01, reveal.photoReveal));
       lightBoost = reveal.lightBoost;
       this.bloomPass.strength = 0.42 + lightBoost * 0.07;
+
+      if (reveal.phase !== this._lastIntroPhase) {
+        this._lastIntroPhase = reveal.phase;
+        if (this.callbacks.onIntroPhaseChange) {
+          this.callbacks.onIntroPhaseChange(reveal.phase);
+        }
+      }
     } else {
       this.treeSystem.group.scale.setScalar(1);
       this.photoGallery.group.visible = true;

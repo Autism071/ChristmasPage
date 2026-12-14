@@ -21,13 +21,14 @@ function createCometGlowTexture() {
 export class IntroMeteorSequence {
   constructor(scene, options = {}) {
     this.scene = scene;
-    this.duration = options.duration || 5.6;
-    this.impactT = 0.72; // 流星汇入树顶星星并点亮圣诞树的时刻比例
+    this.duration = options.duration || 9.8;
+    this.impactT = 0.82; // 前 8 秒沉浸穿梭星河，随后盘旋汇入树顶星星并点亮圣诞树
     this.isMobile = Boolean(options.isMobile);
 
     this.active = false;
     this.elapsed = 0;
     this.impactTriggered = false;
+    this.phase = 'travel';
 
     this.group = new THREE.Group();
     this.group.visible = false;
@@ -49,15 +50,18 @@ export class IntroMeteorSequence {
   }
 
   _buildCurve() {
-    // 一条穿越浩瀚星河、最终螺旋汇入圣诞树顶星的电影感 3D 飞行轨迹
+    // 更悠长宏大的星河穿越轨迹：先在深空星河旋臂中蜿蜒飞行，再遇见并盘旋点亮圣诞树
     this.curve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(-54, 19, 66),
-        new THREE.Vector3(-34, 12.5, 48),
-        new THREE.Vector3(-15, 7.2, 31),
-        new THREE.Vector3(9.5, 3.8, 17.5),
-        new THREE.Vector3(6.2, -0.6, 5.2),
-        new THREE.Vector3(-4.6, 1.8, -2.6),
+        new THREE.Vector3(-92, 28, 108),
+        new THREE.Vector3(-68, 20, 86),
+        new THREE.Vector3(-40, 15.5, 68),
+        new THREE.Vector3(-18, 11.2, 51),
+        new THREE.Vector3(14, 7.2, 37),
+        new THREE.Vector3(-11, 5.2, 23),
+        new THREE.Vector3(10.5, 3.0, 13.5),
+        new THREE.Vector3(5.8, -0.4, 4.8),
+        new THREE.Vector3(-4.5, 1.9, -2.4),
         new THREE.Vector3(2.2, 4.6, 2.0),
         new THREE.Vector3(0, 6.65, 0),
       ],
@@ -111,7 +115,7 @@ export class IntroMeteorSequence {
   }
 
   _createCometTail() {
-    const count = this.isMobile ? 160 : 280;
+    const count = this.isMobile ? 220 : 380;
     this.tailCount = count;
     this.tailCursor = 0;
 
@@ -227,8 +231,8 @@ export class IntroMeteorSequence {
     this.tailVelocities[idx * 3 + 2] = -tangent.z * (1.2 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.1;
 
     this.tailAges[idx] = 0;
-    this.tailMaxAges[idx] = 0.55 + Math.random() * 0.65;
-    this.tailSizes[idx] = 0.8 + Math.random() * 1.45;
+    this.tailMaxAges[idx] = 0.85 + Math.random() * 0.78;
+    this.tailSizes[idx] = 0.85 + Math.random() * 1.5;
   }
 
   _triggerImpactBurst() {
@@ -256,6 +260,7 @@ export class IntroMeteorSequence {
     this.active = true;
     this.elapsed = 0;
     this.impactTriggered = false;
+    this.phase = 'travel';
     this.sparkLife = 0;
     this.group.visible = true;
     this.headGroup.visible = true;
@@ -286,15 +291,16 @@ export class IntroMeteorSequence {
   // 返回当前开场阶段下圣诞树的显现比例与光晕加成
   getTreeRevealState() {
     if (!this.active) {
-      return { treeScale: 1, photoReveal: 1, lightBoost: 0 };
+      return { treeScale: 1, photoReveal: 1, lightBoost: 0, phase: 'done' };
     }
     const p = this.getProgress();
-    // 远景先呈现星光雏形，随流星靠近逐渐舒展成完整圣诞树，撞击瞬间爆发明亮光芒
-    const treeScale = THREE.MathUtils.lerp(0.24, 1.0, THREE.MathUtils.smoothstep(p, 0.14, this.impactT));
-    const photoReveal = THREE.MathUtils.smoothstep(p, this.impactT - 0.04, 0.94);
+    // 前半段专注在星河中穿梭；进入中后段后，圣诞树在星河深处逐渐浮现并舒展盛放
+    const treeScale = THREE.MathUtils.lerp(0.06, 1.0, THREE.MathUtils.smoothstep(p, 0.36, this.impactT));
+    const photoReveal = THREE.MathUtils.smoothstep(p, this.impactT - 0.03, 0.96);
     const impactDist = Math.abs(p - this.impactT);
-    const lightBoost = Math.exp(-impactDist * impactDist * 140.0) * 3.8;
-    return { treeScale, photoReveal, lightBoost };
+    const lightBoost = Math.exp(-impactDist * impactDist * 160.0) * 3.8;
+    const phase = p < 0.46 ? 'travel' : p < this.impactT ? 'encounter' : 'bloom';
+    return { treeScale, photoReveal, lightBoost, phase };
   }
 
   update(dt, camera, heroCamRadius, heroPitch, onComplete) {
@@ -311,8 +317,8 @@ export class IntroMeteorSequence {
     // 1. 流星沿星河曲线飞向圣诞树
     if (p <= this.impactT) {
       const flightRaw = p / this.impactT;
-      // 前半段疾驰穿越星河，临近圣诞树柔和减速盘旋
-      const flightT = 1 - Math.pow(1 - flightRaw, 1.45);
+      // 前 60% 匀速悠然穿越星河，临近圣诞树时柔缓减速盘旋
+      const flightT = 1 - Math.pow(1 - flightRaw, 1.32);
 
       this.curve.getPoint(flightT, this._tmpPos);
       this.curve.getTangent(flightT, this._tmpTan).normalize();
@@ -320,7 +326,7 @@ export class IntroMeteorSequence {
       this.headGroup.visible = true;
       this.headGroup.position.copy(this._tmpPos);
       const pulse = 1 + Math.sin(this.elapsed * 20) * 0.12;
-      this.haloSprite.scale.set(3.2 * pulse, 3.2 * pulse, 1);
+      this.haloSprite.scale.set(3.4 * pulse, 3.4 * pulse, 1);
 
       // 发射星尘拖尾粒子
       const emitCount = this.isMobile ? 4 : 7;
@@ -328,11 +334,11 @@ export class IntroMeteorSequence {
         this._spawnTailParticle(this._tmpPos, this._tmpTan);
       }
 
-      // 电影感追随镜头：在流星后侧方随其穿梭星河，越靠近圣诞树越偏向树全景
+      // 电影感追随镜头：悠然紧随流星穿行在螺旋星河之中，缓慢切向圣诞树全景
       this._tmpRight.crossVectors(this._tmpTan, this._tmpUp).normalize();
-      const followBack = THREE.MathUtils.lerp(10.5, 13.5, flightRaw);
-      const sideOffset = Math.sin(flightRaw * Math.PI) * 4.2;
-      const liftY = THREE.MathUtils.lerp(2.6, 3.2, flightRaw);
+      const followBack = THREE.MathUtils.lerp(11.0, 13.8, flightRaw);
+      const sideOffset = Math.sin(flightRaw * Math.PI * 1.5) * 4.5;
+      const liftY = THREE.MathUtils.lerp(2.4, 3.2, flightRaw);
 
       this._tmpCamTarget
         .copy(this._tmpPos)
@@ -340,16 +346,16 @@ export class IntroMeteorSequence {
         .addScaledVector(this._tmpRight, sideOffset);
       this._tmpCamTarget.y += liftY;
 
-      // 在临近相遇的最后阶段，相机慢慢朝英雄机位靠拢，过渡更丝滑
-      const approachBlend = THREE.MathUtils.smoothstep(flightRaw, 0.72, 1.0) * 0.55;
+      // 最后阶段平滑向英雄机位过渡
+      const approachBlend = THREE.MathUtils.smoothstep(flightRaw, 0.78, 1.0) * 0.55;
       this._tmpCamTarget.lerp(this._tmpHeroCam, approachBlend);
 
-      // 视线先看流星前方星河，逐渐聚焦到远方浮现的圣诞树
-      const lookAhead = this._tmpPos.clone().addScaledVector(this._tmpTan, 10);
-      const focusTreeBlend = THREE.MathUtils.smoothstep(flightRaw, 0.25, 0.88);
+      // 前半段专注凝望流星与前方浩瀚星河，后半段视线逐渐聚焦到远方亮起的圣诞树
+      const lookAhead = this._tmpPos.clone().addScaledVector(this._tmpTan, 12);
+      const focusTreeBlend = THREE.MathUtils.smoothstep(flightRaw, 0.48, 0.92);
       this._tmpLookTarget.lerpVectors(lookAhead, this._tmpHeroLook, focusTreeBlend);
 
-      const camSmooth = this.elapsed < 0.08 ? 1 : 1 - Math.exp(-5.5 * dt);
+      const camSmooth = this.elapsed < 0.08 ? 1 : 1 - Math.exp(-5.0 * dt);
       camera.position.lerp(this._tmpCamTarget, camSmooth);
       camera.lookAt(this._tmpLookTarget);
     } else {

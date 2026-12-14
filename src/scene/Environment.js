@@ -38,7 +38,7 @@ export class WinterEnvironment {
 
   // 深空星云天球 + 斜贯夜空的银河光带 Shader
   _createCosmicSkyDome(theme) {
-    const skyGeo = new THREE.SphereGeometry(160, 48, 32);
+    const skyGeo = new THREE.SphereGeometry(220, 48, 32);
     this.skyMaterial = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -127,7 +127,7 @@ export class WinterEnvironment {
 
   // 环绕圣诞树的 3D 螺旋星河粒子盘（在星河中穿梭时极具纵深感）
   _createMilkyWayGalaxy(theme) {
-    const count = this.isMobile ? 2200 : 4200;
+    const count = this.isMobile ? 2500 : 4800;
     this.galaxyCount = count;
 
     const positions = new Float32Array(count * 3);
@@ -142,10 +142,10 @@ export class WinterEnvironment {
 
     const arms = 4;
     for (let i = 0; i < count; i++) {
-      // 从近处星环延伸到 95 单位深空，让开场流星可以一路穿越星河
-      const isOuterRibbon = i < count * 0.78;
+      // 从近处星环延伸到 138 单位深空，让更长距离的流星穿梭全程置身璀璨星河
+      const isOuterRibbon = i < count * 0.82;
       const radius = isOuterRibbon
-        ? 8.5 + Math.pow(Math.random(), 0.72) * 86.0
+        ? 8.5 + Math.pow(Math.random(), 0.7) * 130.0
         : 4.8 + Math.random() * 14.0;
 
       const armAngle = ((i % arms) / arms) * Math.PI * 2;
@@ -237,7 +237,7 @@ export class WinterEnvironment {
     const phases = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
-      const radius = 78 + Math.random() * 68;
+      const radius = 115 + Math.random() * 82;
       const u = Math.random();
       const v = Math.random();
       const theta = u * Math.PI * 2;

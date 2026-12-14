@@ -34,6 +34,7 @@ export class UIManager {
       lanShareTip: document.getElementById('lan-share-tip'),
       btnReplayIntro: document.getElementById('btn-replay-intro'),
       introOverlay: document.getElementById('intro-overlay'),
+      introCaptionText: document.getElementById('intro-caption-text'),
       btnSkipIntro: document.getElementById('btn-skip-intro'),
       btnHideUi: document.getElementById('btn-hide-ui'),
       btnShowUi: document.getElementById('btn-show-ui'),
@@ -414,8 +415,20 @@ export class UIManager {
     document.body.classList.toggle('intro-playing', playing);
     this.el.introOverlay.classList.toggle('hidden', !playing);
     if (playing) {
+      this.setIntroPhase('travel');
       this.closeDrawer();
       this.el.lanShareCard.classList.add('hidden');
+    }
+  }
+
+  setIntroPhase(phase) {
+    if (!this.el.introCaptionText) return;
+    if (phase === 'travel') {
+      this.el.introCaptionText.textContent = '一颗流星，正穿越浩瀚星河…';
+    } else if (phase === 'encounter') {
+      this.el.introCaptionText.textContent = '在星河深处，遇见了为你点亮的圣诞树';
+    } else {
+      this.el.introCaptionText.textContent = '星光落满树梢 · Merry Christmas';
     }
   }
 
