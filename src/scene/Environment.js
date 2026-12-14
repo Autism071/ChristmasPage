@@ -592,11 +592,11 @@ export class WinterEnvironment {
       this.pedestalMaterial.uniforms.uScatter.value = scatterFactor;
     }
     if (this.orbitRingInner) {
-      this.orbitRingInner.rotation.z = elapsed * 0.16;
+      this.orbitRingInner.rotation.y = elapsed * 0.16;
       this.orbitRingInner.material.opacity = THREE.MathUtils.lerp(0.42, 0.08, scatterFactor);
     }
     if (this.orbitRingOuter) {
-      this.orbitRingOuter.rotation.z = -elapsed * 0.1;
+      this.orbitRingOuter.rotation.y = -elapsed * 0.1;
       this.orbitRingOuter.material.opacity = THREE.MathUtils.lerp(0.24, 0.05, scatterFactor);
     }
 
