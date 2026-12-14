@@ -58,6 +58,12 @@ async function bootstrap() {
         await gestureController.start();
       }
     },
+    onReplayIntro: () => {
+      scene.playIntro();
+    },
+    onSkipIntro: () => {
+      scene.skipIntro();
+    },
     onStopCamera: () => {
       gestureController.stop(true);
     },
@@ -202,7 +208,11 @@ async function bootstrap() {
     onStateChange: (state, focusedPhoto, focusedIndex) => {
       ui.renderSceneState(state, focusedPhoto, focusedIndex, appConfig.photos.length);
     },
+    onIntroStateChange: (playing) => {
+      ui.setIntroPlaying(playing);
+    },
   });
+  ui.setIntroPlaying(scene.isIntroRunning());
 
   // 初始化音乐管理器（自动恢复本机 IndexedDB 存过的音乐）
   musicManager = new MusicManager(appConfig.customMusic || [], localMusicTracks, {
@@ -263,6 +273,14 @@ async function bootstrap() {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
+    if (scene.isIntroRunning()) {
+      if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') {
+        e.preventDefault();
+        scene.skipIntro();
+      }
+      return;
+    }
+
     if (e.key === '1') {
       scene.setState(SCENE_STATES.TREE);
     } else if (e.key === '2') {
@@ -276,6 +294,8 @@ async function bootstrap() {
       if (appConfig.photos.length > 0) scene.nextPhoto();
     } else if (e.key === 'ArrowLeft') {
       if (appConfig.photos.length > 0) scene.prevPhoto();
+    } else if (e.key.toLowerCase() === 'r') {
+      scene.playIntro();
     } else if (e.key.toLowerCase() === 'm') {
       musicManager.toggle();
     } else if (e.key.toLowerCase() === 'h') {

@@ -32,6 +32,9 @@ export class UIManager {
       btnLanClose: document.getElementById('btn-lan-close'),
       lanUrlList: document.getElementById('lan-url-list'),
       lanShareTip: document.getElementById('lan-share-tip'),
+      btnReplayIntro: document.getElementById('btn-replay-intro'),
+      introOverlay: document.getElementById('intro-overlay'),
+      btnSkipIntro: document.getElementById('btn-skip-intro'),
       btnHideUi: document.getElementById('btn-hide-ui'),
       btnShowUi: document.getElementById('btn-show-ui'),
 
@@ -106,6 +109,8 @@ export class UIManager {
     this.el.btnLanClose.addEventListener('click', () => {
       this.el.lanShareCard.classList.add('hidden');
     });
+    this.el.btnReplayIntro.addEventListener('click', () => this.handlers.onReplayIntro());
+    this.el.btnSkipIntro.addEventListener('click', () => this.handlers.onSkipIntro());
     this.el.btnDrawerClose.addEventListener('click', () => this.closeDrawer());
     this.el.drawerBackdrop.addEventListener('click', () => this.closeDrawer());
 
@@ -403,6 +408,15 @@ export class UIManager {
     this.el.btnCamera.classList.toggle('active', active);
     this.el.btnCameraLabel.textContent = active ? '关闭手势' : loading ? '启动中…' : '开启手势';
     this.el.cameraPip.classList.toggle('hidden', !active);
+  }
+
+  setIntroPlaying(playing) {
+    document.body.classList.toggle('intro-playing', playing);
+    this.el.introOverlay.classList.toggle('hidden', !playing);
+    if (playing) {
+      this.closeDrawer();
+      this.el.lanShareCard.classList.add('hidden');
+    }
   }
 
   renderLanInfo(info) {

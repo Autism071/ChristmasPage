@@ -17,9 +17,9 @@ export const THEMES = {
     ribbonColor: '#ffd978',
     garlandColor: '#f5c451',
     ornamentColors: ['#e63946', '#ffd166', '#fff1c9', '#d4a373', '#2ec4b6'],
-    auroraColorA: '#1ef2b8',
-    auroraColorB: '#38bdf8',
-    auroraColorC: '#8b5cf6',
+    auroraColorA: '#38f2d0',
+    auroraColorB: '#5b7cfa',
+    auroraColorC: '#f472b6',
     groundGlow: '#ffcf70',
   },
   aurora: {
@@ -53,9 +53,9 @@ export const THEMES = {
 };
 
 export const FALLBACK_CONFIG = {
-  badge: 'Aurora Night · 极光冬夜',
+  badge: 'Starlight Galaxy · 星河圣诞',
   title: 'Merry Christmas',
-  blessing: '愿这个冬天的星光与极光，都落在你眼里 ✨',
+  blessing: '一颗流星穿过星河，把整棵圣诞树与星光送给你 ✨',
   theme: 'classic',
   photos: [
     { id: 'preset-1', title: '极光下的冬夜', src: './photos/memory-1.svg' },

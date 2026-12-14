@@ -47,6 +47,71 @@ body {
   display: none !important;
 }
 
+/* 开场流星动画字幕与跳过按钮 */
+body.intro-playing .hud-top,
+body.intro-playing .hud-bottom {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  transition: opacity 0.65s ease;
+}
+
+.intro-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
+  background: rgba(4, 12, 30, 0.52);
+  border: 1px solid rgba(190, 232, 255, 0.25);
+  backdrop-filter: blur(10px);
+  color: #f4f9ff;
+  font-size: clamp(13px, 2.2vw, 16px);
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 16px rgba(100, 210, 255, 0.45);
+  animation: introFadeIn 1.2s ease both;
+}
+
+.intro-star {
+  color: #ffd166;
+}
+
+.intro-skip-btn {
+  position: fixed;
+  right: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  pointer-events: auto;
+  font-size: 12px;
+  opacity: 0.82;
+}
+
+.intro-skip-btn:hover {
+  opacity: 1;
+}
+
+@keyframes introFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* 左上角 HUD */
 .hud-top {
   position: fixed;

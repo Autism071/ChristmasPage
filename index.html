@@ -3,20 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Merry Christmas · 3D 极光手势圣诞树</title>
+    <title>Merry Christmas · 星河手势圣诞树</title>
     <link rel="icon" type="image/svg+xml" href="./photos/memory-3.svg" />
   </head>
   <body>
     <div id="scene-container"></div>
 
-    <!-- 左上角极光标题与核心按钮 -->
+    <!-- 开场流星穿梭星河字幕与跳过按钮 -->
+    <div id="intro-overlay" class="intro-overlay">
+      <div class="intro-caption">
+        <span class="intro-star">✦</span>
+        <span>一颗流星穿过星河，遇见了为你点亮的圣诞树</span>
+        <span class="intro-star">✦</span>
+      </div>
+      <button id="btn-skip-intro" class="glass-btn intro-skip-btn" type="button">
+        跳过开场 ⏭
+      </button>
+    </div>
+
+    <!-- 左上角星河标题与核心按钮 -->
     <header id="hud-top" class="hud-panel hud-top">
       <div class="hud-badge">
         <span class="pulse-dot"></span>
-        <span id="display-badge">Aurora Night · 极光冬夜</span>
+        <span id="display-badge">Starlight Galaxy · 星河圣诞</span>
       </div>
       <h1 id="display-title" class="hud-title">Merry Christmas</h1>
-      <p id="display-blessing" class="hud-blessing">愿这个冬天的星光与极光，都落在你眼里 ✨</p>
+      <p id="display-blessing" class="hud-blessing">一颗流星穿过星河，把整棵圣诞树与星光送给你 ✨</p>
 
       <div class="hud-actions">
         <button id="btn-camera" class="glass-btn glass-btn-accent" type="button">
@@ -37,6 +49,9 @@
         <button id="btn-lan-share" class="glass-btn hidden" type="button" title="查看同局域网其他设备连接地址">
           <span class="btn-icon">📱</span>
           <span>局域网地址</span>
+        </button>
+        <button id="btn-replay-intro" class="glass-btn glass-btn-icon" type="button" title="重播流星开场动画 (快捷键 R)">
+          🌠
         </button>
         <button id="btn-hide-ui" class="glass-btn glass-btn-icon" type="button" title="纯净展示模式 (快捷键 H)">
           👁

@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { WinterEnvironment } from './Environment.js';
 import { ChristmasTreeSystem } from './TreeSystem.js';
 import { PhotoGallery } from './PhotoGallery.js';
+import { IntroMeteorSequence } from './IntroMeteor.js';
 import { THEMES } from '../config/defaultConfig.js';
 
 export const SCENE_STATES = {
@@ -59,16 +60,18 @@ export class ChristmasScene {
     this.treeSystem = new ChristmasTreeSystem(this.scene, theme, this.isMobile);
     this.photoGallery = new PhotoGallery(this.scene);
     this.photoGallery.setPhotos(initialConfig.photos || []);
+    this.introMeteor = new IntroMeteorSequence(this.scene, { isMobile: this.isMobile, duration: 5.6 });
 
     this._bindEvents();
     this.clock = new THREE.Clock();
+    this.playIntro();
     this._animate = this._animate.bind(this);
     this._rafId = requestAnimationFrame(this._animate);
   }
 
   _initRenderer() {
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2('#040d1d', 0.0085);
+    this.scene.fog = new THREE.FogExp2('#020614', 0.0038);
 
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
@@ -145,6 +148,7 @@ export class ChristmasScene {
     };
 
     dom.addEventListener('pointerdown', (e) => {
+      if (this.introMeteor?.isRunning()) return;
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.activePointers.size === 1) {
         this.isDragging = true;
@@ -240,6 +244,48 @@ export class ChristmasScene {
     }
   }
 
+  playIntro() {
+    this.setState(SCENE_STATES.TREE);
+    this.scatterFactor = 0;
+    this.targetScatter = 0;
+    this.camYaw = 0;
+    this.targetCamYaw = 0;
+    this.camPitch = 0.12;
+    this.targetCamPitch = 0.12;
+    this.isDragging = false;
+    this.activePointers.clear();
+
+    this.introMeteor.start();
+    if (this.callbacks.onIntroStateChange) {
+      this.callbacks.onIntroStateChange(true);
+    }
+  }
+
+  skipIntro() {
+    if (!this.introMeteor.isRunning()) return;
+    this.introMeteor.stop();
+    this.treeSystem.group.scale.setScalar(1);
+    this.photoGallery.group.visible = true;
+    this.photoGallery.group.scale.setScalar(1);
+
+    const lookY = 1.1;
+    const horizR = Math.cos(this.camPitch) * this.camRadius;
+    this.camera.position.set(
+      Math.sin(this.camYaw) * horizR,
+      lookY + Math.sin(this.camPitch) * this.camRadius,
+      Math.cos(this.camYaw) * horizR
+    );
+    this.camera.lookAt(0, lookY, 0);
+
+    if (this.callbacks.onIntroStateChange) {
+      this.callbacks.onIntroStateChange(false);
+    }
+  }
+
+  isIntroRunning() {
+    return this.introMeteor.isRunning();
+  }
+
   setState(nextState, options = {}) {
     if (nextState === SCENE_STATES.TREE) {
       this.state = SCENE_STATES.TREE;
@@ -317,38 +363,64 @@ export class ChristmasScene {
     const targetDim = this.state === SCENE_STATES.PHOTO_FOCUS ? 0.52 : 1.0;
     this.focusDim = THREE.MathUtils.lerp(this.focusDim, targetDim, 1 - Math.exp(-4.5 * dt));
 
-    // 聚焦时稍微收敛泛光强度，保证照片清晰
-    const targetBloom = this.state === SCENE_STATES.PHOTO_FOCUS ? 0.18 : this.isMobile ? 0.32 : 0.38;
-    this.bloomPass.strength = THREE.MathUtils.lerp(this.bloomPass.strength, targetBloom, 1 - Math.exp(-4.5 * dt));
+    // 开场流星穿梭星河模式 vs 正常互动模式
+    const introRunning = this.introMeteor.isRunning();
+    let lightBoost = 0;
 
-    // 自动缓转（非拖拽且非照片聚焦时）
-    if (!this.isDragging && this.state !== SCENE_STATES.PHOTO_FOCUS && !this.handOrbitActive) {
-      this.targetCamYaw += this.autoRotateSpeed * dt;
+    if (introRunning) {
+      this.introMeteor.update(dt, this.camera, this.camRadius, this.camPitch, () => {
+        this.treeSystem.group.scale.setScalar(1);
+        this.photoGallery.group.visible = true;
+        this.photoGallery.group.scale.setScalar(1);
+        if (this.callbacks.onIntroStateChange) {
+          this.callbacks.onIntroStateChange(false);
+        }
+      });
+
+      const reveal = this.introMeteor.getTreeRevealState();
+      this.treeSystem.group.scale.setScalar(reveal.treeScale);
+      this.photoGallery.group.visible = reveal.photoReveal > 0.02;
+      this.photoGallery.group.scale.setScalar(Math.max(0.01, reveal.photoReveal));
+      lightBoost = reveal.lightBoost;
+      this.bloomPass.strength = 0.42 + lightBoost * 0.07;
+    } else {
+      this.treeSystem.group.scale.setScalar(1);
+      this.photoGallery.group.visible = true;
+      this.photoGallery.group.scale.setScalar(1);
+
+      // 聚焦时稍微收敛泛光强度，保证照片清晰
+      const targetBloom = this.state === SCENE_STATES.PHOTO_FOCUS ? 0.18 : this.isMobile ? 0.34 : 0.4;
+      this.bloomPass.strength = THREE.MathUtils.lerp(this.bloomPass.strength, targetBloom, 1 - Math.exp(-4.5 * dt));
+
+      // 自动缓转（非拖拽且非照片聚焦时）
+      if (!this.isDragging && this.state !== SCENE_STATES.PHOTO_FOCUS && !this.handOrbitActive) {
+        this.targetCamYaw += this.autoRotateSpeed * dt;
+      }
+
+      const desiredYaw = this.targetCamYaw + (this.handOrbitActive ? this.handTargetYawOffset : 0);
+      const desiredPitch = THREE.MathUtils.clamp(
+        this.targetCamPitch + (this.handOrbitActive ? this.handTargetPitchOffset : 0),
+        -0.12,
+        0.56
+      );
+
+      const camLerp = 1 - Math.exp(-4.2 * dt);
+      this.camYaw = THREE.MathUtils.lerp(this.camYaw, desiredYaw, camLerp);
+      this.camPitch = THREE.MathUtils.lerp(this.camPitch, desiredPitch, camLerp);
+      this.camRadius = THREE.MathUtils.lerp(this.camRadius, this.targetCamRadius, camLerp);
+
+      const lookY = THREE.MathUtils.lerp(1.1, 1.5, this.scatterFactor);
+      const horizR = Math.cos(this.camPitch) * this.camRadius;
+      this.camera.position.set(
+        Math.sin(this.camYaw) * horizR,
+        lookY + Math.sin(this.camPitch) * this.camRadius,
+        Math.cos(this.camYaw) * horizR
+      );
+      this.camera.lookAt(0, lookY, 0);
     }
 
-    const desiredYaw = this.targetCamYaw + (this.handOrbitActive ? this.handTargetYawOffset : 0);
-    const desiredPitch = THREE.MathUtils.clamp(
-      this.targetCamPitch + (this.handOrbitActive ? this.handTargetPitchOffset : 0),
-      -0.12,
-      0.56
-    );
-
-    const camLerp = 1 - Math.exp(-4.2 * dt);
-    this.camYaw = THREE.MathUtils.lerp(this.camYaw, desiredYaw, camLerp);
-    this.camPitch = THREE.MathUtils.lerp(this.camPitch, desiredPitch, camLerp);
-    this.camRadius = THREE.MathUtils.lerp(this.camRadius, this.targetCamRadius, camLerp);
-
-    const lookY = THREE.MathUtils.lerp(1.1, 1.5, this.scatterFactor);
-    const horizR = Math.cos(this.camPitch) * this.camRadius;
-    this.camera.position.set(
-      Math.sin(this.camYaw) * horizR,
-      lookY + Math.sin(this.camPitch) * this.camRadius,
-      Math.cos(this.camYaw) * horizR
-    );
-    this.camera.lookAt(0, lookY, 0);
-
-    // 树核心暖光强度随聚散变化
-    this.treeCoreLight.intensity = THREE.MathUtils.lerp(2.2, 1.2, this.scatterFactor);
+    // 树核心暖光强度随聚散与流星点亮变化
+    this.treeCoreLight.intensity = THREE.MathUtils.lerp(2.3, 1.25, this.scatterFactor) + lightBoost;
 
     this.environment.update(elapsed, dt, this.scatterFactor);
     this.treeSystem.update(elapsed, dt, this.scatterFactor, this.focusDim);
