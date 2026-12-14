@@ -74,7 +74,7 @@ export class IntroMeteorSequence {
   _createMeteorHead() {
     this.headGroup = new THREE.Group();
 
-    const coreGeo = new THREE.SphereGeometry(0.28, 16, 16);
+    const coreGeo = new THREE.SphereGeometry(0.18, 16, 16);
     const coreMat = new THREE.MeshBasicMaterial({
       color: '#ffffff',
       toneMapped: false,
@@ -85,26 +85,26 @@ export class IntroMeteorSequence {
     const glowTex = createCometGlowTexture();
     const haloMat = new THREE.SpriteMaterial({
       map: glowTex,
-      color: '#fff4cc',
+      color: '#fff8e1',
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.94,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.haloSprite = new THREE.Sprite(haloMat);
-    this.haloSprite.scale.set(3.4, 3.4, 1);
+    this.haloSprite.scale.set(2.4, 2.4, 1);
     this.headGroup.add(this.haloSprite);
 
     const outerHaloMat = new THREE.SpriteMaterial({
       map: glowTex,
-      color: '#67e8f9',
+      color: '#93c5fd',
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.42,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.outerHalo = new THREE.Sprite(outerHaloMat);
-    this.outerHalo.scale.set(6.2, 6.2, 1);
+    this.outerHalo.scale.set(4.8, 4.8, 1);
     this.headGroup.add(this.outerHalo);
 
     // 流星自带动态点光源，掠过圣诞树枝叶时照亮松枝与彩球
@@ -153,8 +153,9 @@ export class IntroMeteorSequence {
           vLife = aLife;
           vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mvPos;
-          float scale = mix(0.2, 1.25, aLife) * aSize;
-          gl_PointSize = scale * uPixelRatio * (115.0 / max(1.8, -mvPos.z));
+          float scale = mix(0.15, 1.05, aLife) * aSize;
+          float px = scale * uPixelRatio * (56.0 / max(2.2, -mvPos.z));
+          gl_PointSize = clamp(px, 1.0 * uPixelRatio, 8.5 * uPixelRatio);
         }
       `,
       fragmentShader: `
@@ -163,10 +164,10 @@ export class IntroMeteorSequence {
           if (vLife <= 0.001) discard;
           float d = length(gl_PointCoord - vec2(0.5));
           if (d > 0.5) discard;
-          float glow = smoothstep(0.5, 0.0, d);
-          // 拖尾颜色从亮白青过渡到暖金与星云紫
-          vec3 col = mix(vec3(0.42, 0.65, 1.0), vec3(1.0, 0.86, 0.48), smoothstep(0.0, 0.65, vLife));
-          col = mix(col, vec3(1.0, 0.99, 0.92), smoothstep(0.65, 1.0, vLife));
+          float glow = exp(-d * d * 24.0);
+          // 真实彗尾色温：白热头部 -> 淡蓝离子尾 -> 暖金微尘
+          vec3 col = mix(vec3(0.45, 0.68, 1.0), vec3(1.0, 0.87, 0.58), smoothstep(0.0, 0.58, vLife));
+          col = mix(col, vec3(1.0, 0.99, 0.95), smoothstep(0.58, 1.0, vLife));
           gl_FragColor = vec4(col, glow * vLife * 0.92);
         }
       `,
@@ -220,19 +221,19 @@ export class IntroMeteorSequence {
     const idx = this.tailCursor;
     this.tailCursor = (this.tailCursor + 1) % this.tailCount;
 
-    const spread = 0.28;
+    const spread = 0.22;
     this.tailPositions[idx * 3] = origin.x + (Math.random() - 0.5) * spread;
     this.tailPositions[idx * 3 + 1] = origin.y + (Math.random() - 0.5) * spread;
     this.tailPositions[idx * 3 + 2] = origin.z + (Math.random() - 0.5) * spread;
 
-    // 反向略带弥散速度，拉出丝滑拖尾
-    this.tailVelocities[idx * 3] = -tangent.x * (1.2 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.1;
-    this.tailVelocities[idx * 3 + 1] = -tangent.y * (1.2 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.1;
-    this.tailVelocities[idx * 3 + 2] = -tangent.z * (1.2 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.1;
+    // 反向略带弥散速度，拉出丝滑写实彗星尘尾
+    this.tailVelocities[idx * 3] = -tangent.x * (1.8 + Math.random() * 2.6) + (Math.random() - 0.5) * 0.85;
+    this.tailVelocities[idx * 3 + 1] = -tangent.y * (1.8 + Math.random() * 2.6) + (Math.random() - 0.5) * 0.85;
+    this.tailVelocities[idx * 3 + 2] = -tangent.z * (1.8 + Math.random() * 2.6) + (Math.random() - 0.5) * 0.85;
 
     this.tailAges[idx] = 0;
-    this.tailMaxAges[idx] = 0.85 + Math.random() * 0.78;
-    this.tailSizes[idx] = 0.85 + Math.random() * 1.5;
+    this.tailMaxAges[idx] = 0.95 + Math.random() * 0.85;
+    this.tailSizes[idx] = 0.55 + Math.random() * 1.15;
   }
 
   _triggerImpactBurst() {
@@ -325,11 +326,11 @@ export class IntroMeteorSequence {
 
       this.headGroup.visible = true;
       this.headGroup.position.copy(this._tmpPos);
-      const pulse = 1 + Math.sin(this.elapsed * 20) * 0.12;
-      this.haloSprite.scale.set(3.4 * pulse, 3.4 * pulse, 1);
+      const pulse = 1 + Math.sin(this.elapsed * 20) * 0.1;
+      this.haloSprite.scale.set(2.4 * pulse, 2.4 * pulse, 1);
 
-      // 发射星尘拖尾粒子
-      const emitCount = this.isMobile ? 4 : 7;
+      // 发射密集细腻的星尘拖尾粒子
+      const emitCount = this.isMobile ? 6 : 10;
       for (let i = 0; i < emitCount; i++) {
         this._spawnTailParticle(this._tmpPos, this._tmpTan);
       }

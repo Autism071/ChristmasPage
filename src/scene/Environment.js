@@ -1,21 +1,68 @@
 import * as THREE from 'three';
 
-function createSoftStarTexture() {
-  const size = 64;
+function createSoftDustTexture() {
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.28, 'rgba(235,245,255,0.88)');
-  grad.addColorStop(0.65, 'rgba(170,210,255,0.24)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  grad.addColorStop(0, 'rgba(255,255,255,0.65)');
+  grad.addColorStop(0.32, 'rgba(220,235,255,0.28)');
+  grad.addColorStop(0.68, 'rgba(140,180,240,0.07)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
   return tex;
+}
+
+// 生成写实有机星云云团贴图（多层柔和云雾叠加，用于在星河穿梭时产生真实 3D 视差）
+function createNebulaCloudTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, size, size);
+  const blobs = [
+    { x: 128, y: 128, r: 112, a: 0.24 },
+    { x: 96, y: 114, r: 78, a: 0.22 },
+    { x: 162, y: 142, r: 74, a: 0.2 },
+    { x: 138, y: 92, r: 62, a: 0.16 },
+    { x: 108, y: 162, r: 66, a: 0.14 },
+  ];
+  for (const b of blobs) {
+    const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    g.addColorStop(0, `rgba(255,255,255,${b.a})`);
+    g.addColorStop(0.5, `rgba(230,242,255,${b.a * 0.42})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// 真实天文黑体辐射星色分布（O/B 蓝白星 -> A/F 纯白星 -> G/K 暖黄星 -> M 橙红星）
+function pickRealisticStarColor(themeTint, tintStrength = 0.18) {
+  const r = Math.random();
+  let hex;
+  if (r < 0.18) hex = '#b8d4ff'; // B 型蓝白星
+  else if (r < 0.48) hex = '#eef4ff'; // A 型纯白星
+  else if (r < 0.72) hex = '#fff8ea'; // F 型微暖白
+  else if (r < 0.89) hex = '#ffe3b3'; // G 型太阳暖金
+  else if (r < 0.97) hex = '#ffc48a'; // K 型橙金星
+  else hex = '#ff9d7a'; // M 型红巨星点缀
+
+  const col = new THREE.Color(hex);
+  if (themeTint && tintStrength > 0) {
+    col.lerp(themeTint, tintStrength);
+  }
+  return col;
 }
 
 export class WinterEnvironment {
@@ -24,29 +71,30 @@ export class WinterEnvironment {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
-    this.starTexture = createSoftStarTexture();
+    this.dustTexture = createSoftDustTexture();
+    this.nebulaTexture = createNebulaCloudTexture();
     this.isMobile = isMobile;
+    this.theme = theme;
 
-    this._createCosmicSkyDome(theme);
-    this._createMilkyWayGalaxy(theme);
-    this._createDeepStarfield();
-    this._createNebulaRibbons(theme);
+    this._createRealisticMilkyWayDome(theme);
+    this._createMilkyWayStarDisk(theme);
+    this._createVolumetricNebulaClouds(theme);
+    this._createDeepBackgroundStars();
     this._createCosmicPedestal(theme);
-    this._createFloatingStardust();
     this._createAmbientShootingStars();
   }
 
-  // 深空星云天球 + 斜贯夜空的银河光带 Shader
-  _createCosmicSkyDome(theme) {
-    const skyGeo = new THREE.SphereGeometry(220, 48, 32);
+  // 1. 写实天文摄影级银河天球 Shader：深邃漆黑宇宙 + 倾斜银河核球 + 暗尘埃裂缝（Great Rift）+ 细密星雾
+  _createRealisticMilkyWayDome(theme) {
+    const skyGeo = new THREE.SphereGeometry(240, 64, 40);
     this.skyMaterial = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
         uTime: { value: 0 },
-        uColorA: { value: new THREE.Color(theme.auroraColorA || '#38bdf8') },
-        uColorB: { value: new THREE.Color(theme.auroraColorB || '#6366f1') },
-        uColorC: { value: new THREE.Color(theme.auroraColorC || '#f472b6') },
+        uTintA: { value: new THREE.Color(theme.auroraColorA || '#38bdf8') },
+        uTintB: { value: new THREE.Color(theme.auroraColorB || '#5b7cfa') },
+        uTintC: { value: new THREE.Color(theme.auroraColorC || '#f472b6') },
       },
       vertexShader: `
         varying vec3 vDir;
@@ -58,12 +106,14 @@ export class WinterEnvironment {
       fragmentShader: `
         varying vec3 vDir;
         uniform float uTime;
-        uniform vec3 uColorA;
-        uniform vec3 uColorB;
-        uniform vec3 uColorC;
+        uniform vec3 uTintA;
+        uniform vec3 uTintB;
+        uniform vec3 uTintC;
 
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        float hash21(vec2 p) {
+          p = fract(p * vec2(234.34, 435.345));
+          p += dot(p, p + 34.23);
+          return fract(p.x * p.y);
         }
 
         float noise(vec2 p) {
@@ -71,50 +121,78 @@ export class WinterEnvironment {
           vec2 f = fract(p);
           vec2 u = f * f * (3.0 - 2.0 * f);
           return mix(
-            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+            mix(hash21(i + vec2(0.0, 0.0)), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
             u.y
           );
         }
 
         float fbm(vec2 p) {
           float v = 0.0;
-          float a = 0.5;
-          for (int i = 0; i < 4; i++) {
-            v += a * noise(p);
-            p = p * 2.05 + vec2(13.4, 7.1);
-            a *= 0.5;
+          float amp = 0.5;
+          mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 5; i++) {
+            v += amp * noise(p);
+            p = rot * p * 2.04 + vec2(11.3, 5.7);
+            amp *= 0.5;
           }
           return v;
         }
 
         void main() {
           vec3 d = normalize(vDir);
-          // 极深宇宙底色
-          vec3 col = mix(vec3(0.008, 0.015, 0.048), vec3(0.02, 0.036, 0.095), smoothstep(-0.6, 0.7, d.y));
 
-          // 倾斜 28 度的银河主带
-          vec3 galAxis = normalize(vec3(0.32, 0.88, 0.35));
-          float bandDist = abs(dot(d, galAxis));
-          float galacticBand = exp(-bandDist * bandDist * 9.5);
+          // 极深邃的真实深空背景（几乎纯黑微带冷蓝，拉高星河对比度）
+          vec3 col = mix(vec3(0.004, 0.007, 0.018), vec3(0.01, 0.017, 0.038), smoothstep(-0.8, 0.8, d.y));
 
-          float lon = atan(d.z, d.x);
-          float lat = asin(clamp(d.y, -1.0, 1.0));
-          vec2 uv = vec2(lon * 1.45, lat * 2.2);
+          // 构建银河坐标系（斜切 32 度横贯天穹）
+          vec3 galNormal = normalize(vec3(0.36, 0.86, 0.36));
+          vec3 galU = normalize(cross(vec3(0.0, 1.0, 0.0), galNormal));
+          vec3 galV = cross(galNormal, galU);
 
-          float n1 = fbm(uv * 1.8 + vec2(uTime * 0.012, -uTime * 0.008));
-          float n2 = fbm(uv * 3.6 - vec2(uTime * 0.016, uTime * 0.01));
+          float lat = dot(d, galNormal); // 距离银道面的垂直距离 [-1, 1]
+          float lon = atan(dot(d, galV), dot(d, galU)); // 沿银河的经度 [-PI, PI]
+          vec2 gUv = vec2(lon * 2.1, lat * 5.2);
 
-          // 银河尘埃暗带与亮核交错
-          float dustLane = smoothstep(0.35, 0.78, n2);
-          float coreGlow = galacticBand * (0.42 + 0.85 * n1) * (0.55 + 0.45 * dustLane);
+          // 域扭曲（Domain Warping）制造真实天文星云丝缕结构
+          vec2 warp = vec2(
+            fbm(gUv * 1.15 + vec2(1.7, 3.2)),
+            fbm(gUv * 1.15 + vec2(6.4, -2.1))
+          );
+          float cloudA = fbm(gUv * 1.45 + warp * 1.45 + vec2(uTime * 0.004, 0.0));
+          float cloudB = fbm(gUv * 3.1 - warp * 1.2);
+          float fineMist = fbm(gUv * 6.8 + warp * 0.7);
 
-          vec3 nebula = mix(uColorB, uColorA, smoothstep(0.25, 0.75, n1));
-          nebula = mix(nebula, uColorC, smoothstep(0.45, 0.9, n2) * 0.55);
+          // 银河主带高斯衰减 + 银心核球（Galactic Bulge）增亮
+          float bandMask = exp(-lat * lat * 15.5);
+          float wideHalo = exp(-lat * lat * 4.5);
+          float coreLon = cos(lon + 0.65) * 0.5 + 0.5;
+          float bulge = exp(-lat * lat * 9.0) * pow(coreLon, 2.8);
 
-          col += nebula * coreGlow * 0.42;
-          // 银河中心淡淡的暖金星核光
-          col += vec3(0.95, 0.82, 0.62) * pow(galacticBand, 2.2) * smoothstep(0.48, 0.88, n1) * 0.16;
+          // 银河中央标志性的「暗尘埃裂缝（Great Rift）」：真实遮挡背后星光！
+          float riftCenter = lat + (warp.x - 0.5) * 0.16;
+          float riftMask = exp(-riftCenter * riftCenter * 95.0) * smoothstep(0.34, 0.68, cloudB);
+          float dustOcclusion = 1.0 - riftMask * 0.78;
+
+          // 真实银河色盘：外缘冷蓝星雾 + 中段淡紫氢云 + 银心暖金尘埃光
+          vec3 outerBlue = mix(vec3(0.14, 0.25, 0.48), uTintB * 0.65, 0.35);
+          vec3 midCyan = mix(vec3(0.24, 0.44, 0.62), uTintA * 0.6, 0.28);
+          vec3 warmCore = vec3(0.86, 0.68, 0.48);
+          vec3 hAlphaPink = mix(vec3(0.58, 0.26, 0.44), uTintC * 0.65, 0.35);
+
+          vec3 milkyColor = mix(outerBlue, midCyan, smoothstep(0.32, 0.72, cloudA));
+          milkyColor = mix(milkyColor, hAlphaPink, smoothstep(0.58, 0.85, cloudB) * 0.32);
+          milkyColor = mix(milkyColor, warmCore, clamp(bulge * 1.15 + smoothstep(0.55, 0.88, fineMist) * 0.35, 0.0, 0.88));
+
+          float intensity = (bandMask * (0.38 + 0.85 * cloudA) + wideHalo * 0.14 * cloudA + bulge * 0.58);
+          intensity *= (0.72 + 0.45 * fineMist) * dustOcclusion;
+
+          col += milkyColor * intensity * 0.62;
+
+          // 极细微的远方不可分辨恒星颗粒感（让银道面像真实长曝光星云）
+          vec2 microCell = floor(vec2(lon * 260.0, lat * 260.0));
+          float microStar = step(0.986, hash21(microCell)) * hash21(microCell + 9.3);
+          col += mix(vec3(0.8, 0.88, 1.0), warmCore, hash21(microCell + 3.1)) * microStar * (0.15 + bandMask * 0.85) * dustOcclusion * 0.55;
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -125,55 +203,225 @@ export class WinterEnvironment {
     this.group.add(sky);
   }
 
-  // 环绕圣诞树的 3D 螺旋星河粒子盘（在星河中穿梭时极具纵深感）
-  _createMilkyWayGalaxy(theme) {
-    const count = this.isMobile ? 2500 : 4800;
+  // 2. 写实 3D 对数螺旋星河恒星群（近万颗针尖级锐利恒星 + 少量带真实星芒的亮星）
+  _createMilkyWayStarDisk(theme) {
+    const count = this.isMobile ? 4800 : 10500;
     this.galaxyCount = count;
 
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
-    const scales = new Float32Array(count);
+    const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
+    const flares = new Float32Array(count); // 仅极少数一等亮星带精细十字衍射星芒
 
-    const colInner = new THREE.Color('#fff2cf');
-    const colArmA = new THREE.Color(theme.auroraColorA || '#5ce1e6');
-    const colArmB = new THREE.Color(theme.auroraColorB || '#7c8cff');
-    const colAccent = new THREE.Color(theme.auroraColorC || '#f472b6');
+    const tintA = new THREE.Color(theme.auroraColorA || '#38bdf8');
+    const tintB = new THREE.Color(theme.auroraColorB || '#6366f1');
 
-    const arms = 4;
+    const arms = 2; // 真实棒旋星系双主旋臂 + 两条次旋臂
     for (let i = 0; i < count; i++) {
-      // 从近处星环延伸到 138 单位深空，让更长距离的流星穿梭全程置身璀璨星河
-      const isOuterRibbon = i < count * 0.82;
-      const radius = isOuterRibbon
-        ? 8.5 + Math.pow(Math.random(), 0.7) * 130.0
-        : 4.8 + Math.random() * 14.0;
+      const bandType = Math.random();
+      let x, y, z, radius;
 
-      const armAngle = ((i % arms) / arms) * Math.PI * 2;
-      const spinAngle = radius * 0.11;
-      const scatter = (Math.random() - 0.5) * (0.65 + radius * 0.025);
-      const angle = armAngle + spinAngle + scatter;
+      if (bandType < 0.72) {
+        // 对数螺旋主银盘星群（延伸至 145 单位深空，流星穿越时星海从身旁流过）
+        radius = 7.5 + Math.pow(Math.random(), 0.78) * 138.0;
+        const armIdx = i % (arms * 2);
+        const isMainArm = armIdx < arms;
+        const baseAngle = (armIdx / (arms * 2)) * Math.PI * 2;
+        // 对数螺旋缠绕角
+        const spiralTwist = Math.log(radius * 0.22 + 1.0) * 3.1;
+        // 高斯型随机弥散（主旋臂更集中，次旋臂更弥散）
+        const gauss = ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2.0;
+        const spread = (isMainArm ? 0.52 : 0.92) + radius * 0.004;
+        const angle = baseAngle + spiralTwist + gauss * spread;
 
-      // 微微倾斜的银河平面 + 上下弥散厚度
-      const verticalSpread = (Math.random() - 0.5) * Math.pow(Math.random(), 1.35) * (5.5 + radius * 0.24);
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-      const y = verticalSpread + Math.sin(angle * 1.5) * (radius * 0.09) - 1.0;
+        // 银盘越靠近中心越厚，外缘薄如星纱
+        const diskThickness = 2.8 + Math.exp(-radius * 0.025) * 11.0 + radius * 0.08;
+        const vGauss = ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2.0;
+
+        x = Math.cos(angle) * radius;
+        z = Math.sin(angle) * radius;
+        y = vGauss * diskThickness - 0.8;
+      } else {
+        // 弥散在银晕与开场通道周围的立体星团
+        radius = 12.0 + Math.pow(Math.random(), 0.65) * 135.0;
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * Math.PI * 2;
+        const phi = Math.acos(2 * v - 1);
+        x = radius * Math.sin(phi) * Math.cos(theta);
+        y = radius * Math.cos(phi) * 0.52;
+        z = radius * Math.sin(phi) * Math.sin(theta);
+      }
 
       positions[i * 3] = x;
       positions[i * 3 + 1] = y;
       positions[i * 3 + 2] = z;
 
-      const t = THREE.MathUtils.clamp((radius - 6) / 72, 0, 1);
-      const c = colInner.clone();
-      const armCol = i % 2 === 0 ? colArmA : colArmB;
-      c.lerp(armCol, Math.pow(t, 0.55));
-      if (Math.random() < 0.16) c.lerp(colAccent, 0.55);
+      const tint = i % 2 === 0 ? tintA : tintB;
+      const col = pickRealisticStarColor(tint, 0.14);
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
 
+      // 真实天文星等幂律分布：88% 为极其细腻的针尖微星，10% 中等亮星，2% 璀璨主星
+      const magRoll = Math.random();
+      if (magRoll < 0.88) {
+        sizes[i] = 0.55 + Math.random() * 0.75;
+        flares[i] = 0.0;
+      } else if (magRoll < 0.982) {
+        sizes[i] = 1.3 + Math.random() * 1.1;
+        flares[i] = 0.0;
+      } else {
+        sizes[i] = 2.6 + Math.random() * 1.8;
+        flares[i] = 1.0; // 带精细十字衍射星芒
+      }
+
+      phases[i] = Math.random() * Math.PI * 2;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    geo.setAttribute('aFlare', new THREE.BufferAttribute(flares, 1));
+    this.galaxyGeo = geo;
+
+    this.galaxyMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        attribute float aFlare;
+        uniform float uTime;
+        uniform float uPixelRatio;
+
+        varying vec3 vColor;
+        varying float vTwinkle;
+        varying float vFlare;
+
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mvPos;
+
+          vColor = aColor;
+          vFlare = aFlare;
+          // 真实大气/星际微闪烁，幅度克制自然
+          vTwinkle = 0.72 + 0.28 * sin(uTime * (1.4 + aFlare * 1.5) + aPhase);
+
+          // 严格钳制最大点径，杜绝大圆点塑料感，保持锐利针尖星空质感！
+          float distAtten = 42.0 / max(8.0, -mvPos.z);
+          float pxSize = aSize * uPixelRatio * clamp(distAtten, 0.55, 2.6);
+          float maxCap = mix(4.2, 13.5, aFlare) * uPixelRatio;
+          gl_PointSize = clamp(pxSize, 1.15 * uPixelRatio, maxCap);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vTwinkle;
+        varying float vFlare;
+
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float d = length(uv);
+          if (d > 0.5) discard;
+
+          // 极锐利的恒星亮点核心（指数衰减模拟真实光学 PSF 点扩散函数）
+          float core = exp(-d * d * 48.0);
+          float halo = exp(-d * d * 11.0) * 0.38;
+
+          // 仅一等亮星叠加精细十字天文望远镜衍射星芒
+          float spikeH = exp(-abs(uv.y) * 34.0) * exp(-abs(uv.x) * 6.5);
+          float spikeV = exp(-abs(uv.x) * 34.0) * exp(-abs(uv.y) * 6.5);
+          float spikes = (spikeH + spikeV) * 0.55 * vFlare;
+
+          float alpha = clamp((core + halo + spikes) * vTwinkle, 0.0, 1.0);
+          vec3 col = vColor * (0.85 + 0.65 * core) + vec3(0.45) * core;
+          gl_FragColor = vec4(col, alpha * 0.92);
+        }
+      `,
+    });
+
+    this.galaxyPoints = new THREE.Points(geo, this.galaxyMaterial);
+    // 与银河天球倾角一致，形成浑然一体的 3D 银河纵深
+    this.galaxyPoints.rotation.z = 0.34;
+    this.galaxyPoints.rotation.x = 0.16;
+    this.group.add(this.galaxyPoints);
+  }
+
+  // 3. 悬浮在 3D 星河旋臂中的半透明体积感星云云团（流星穿梭时真实穿云而过）
+  _createVolumetricNebulaClouds(theme) {
+    this.nebulaSprites = [];
+    this.nebulaGroup = new THREE.Group();
+    this.nebulaGroup.rotation.z = 0.34;
+    this.nebulaGroup.rotation.x = 0.16;
+    this.group.add(this.nebulaGroup);
+
+    const count = this.isMobile ? 26 : 48;
+    const baseColors = [
+      new THREE.Color('#1d3f72'),
+      new THREE.Color('#2c4f8a'),
+      new THREE.Color('#4a316e'),
+      new THREE.Color('#6b4d3e'), // 银河暖尘埃云
+      new THREE.Color(theme.auroraColorA || '#38bdf8').multiplyScalar(0.55),
+    ];
+
+    for (let i = 0; i < count; i++) {
+      const arm = i % 2;
+      const radius = 16 + Math.pow(Math.random(), 0.8) * 105;
+      const angle = arm * Math.PI + Math.log(radius * 0.22 + 1.0) * 3.1 + (Math.random() - 0.5) * 0.85;
+      const y = (Math.random() - 0.5) * 14;
+
+      const mat = new THREE.SpriteMaterial({
+        map: this.nebulaTexture,
+        color: baseColors[i % baseColors.length].clone(),
+        transparent: true,
+        opacity: 0.08 + Math.random() * 0.09, // 极克制的轻纱透明度，绝不发灰浑浊
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      const scale = 22 + Math.random() * 34;
+      sprite.scale.set(scale * 1.45, scale, 1);
+      this.nebulaGroup.add(sprite);
+      this.nebulaSprites.push({ sprite, idx: i });
+    }
+  }
+
+  // 4. 极远处全景针尖背景星场（填满非银道面深空区域）
+  _createDeepBackgroundStars() {
+    const count = this.isMobile ? 1600 : 3200;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const scales = new Float32Array(count);
+    const phases = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const radius = 155 + Math.random() * 65;
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(2 * v - 1);
+      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = radius * Math.cos(phi);
+      positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+
+      const c = pickRealisticStarColor(null, 0);
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
 
-      scales[i] = Math.random() < 0.1 ? 2.4 + Math.random() * 2.2 : 0.8 + Math.random() * 1.5;
+      scales[i] = 0.65 + Math.pow(Math.random(), 2.2) * 1.9;
       phases[i] = Math.random() * Math.PI * 2;
     }
 
@@ -182,9 +430,8 @@ export class WinterEnvironment {
     geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
     geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-    this.galaxyGeo = geo;
 
-    this.galaxyMaterial = new THREE.ShaderMaterial({
+    this.starMaterial = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -204,8 +451,8 @@ export class WinterEnvironment {
           vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mvPos;
           vColor = aColor;
-          vTwinkle = 0.58 + 0.42 * sin(uTime * 2.1 + aPhase);
-          gl_PointSize = aScale * uPixelRatio * (115.0 / max(2.0, -mvPos.z));
+          vTwinkle = 0.55 + 0.45 * sin(uTime * 1.5 + aPhase);
+          gl_PointSize = clamp(aScale * uPixelRatio, 1.0, 3.2 * uPixelRatio);
         }
       `,
       fragmentShader: `
@@ -213,74 +460,8 @@ export class WinterEnvironment {
         varying float vTwinkle;
         void main() {
           float d = length(gl_PointCoord - vec2(0.5));
-          if (d > 0.5) discard;
-          float glow = smoothstep(0.5, 0.0, d);
-          float core = smoothstep(0.2, 0.0, d);
-          vec3 col = vColor + vec3(0.35) * core;
-          gl_FragColor = vec4(col, glow * vTwinkle * 0.85);
-        }
-      `,
-    });
-
-    this.galaxyPoints = new THREE.Points(geo, this.galaxyMaterial);
-    // 让星河盘略微倾斜，形成电影感宇宙构图
-    this.galaxyPoints.rotation.z = 0.24;
-    this.galaxyPoints.rotation.x = 0.12;
-    this.group.add(this.galaxyPoints);
-  }
-
-  // 全方位深空背景繁星
-  _createDeepStarfield() {
-    const count = this.isMobile ? 1200 : 2200;
-    const positions = new Float32Array(count * 3);
-    const scales = new Float32Array(count);
-    const phases = new Float32Array(count);
-
-    for (let i = 0; i < count; i++) {
-      const radius = 115 + Math.random() * 82;
-      const u = Math.random();
-      const v = Math.random();
-      const theta = u * Math.PI * 2;
-      const phi = Math.acos(2 * v - 1);
-      positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = radius * Math.cos(phi);
-      positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
-      scales[i] = 0.65 + Math.random() * 2.0;
-      phases[i] = Math.random() * Math.PI * 2;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
-    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
-
-    this.starMaterial = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
-      },
-      vertexShader: `
-        attribute float aScale;
-        attribute float aPhase;
-        uniform float uTime;
-        uniform float uPixelRatio;
-        varying float vTwinkle;
-        void main() {
-          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * mvPos;
-          vTwinkle = 0.45 + 0.55 * sin(uTime * 1.7 + aPhase);
-          gl_PointSize = aScale * uPixelRatio * (190.0 / max(5.0, -mvPos.z));
-        }
-      `,
-      fragmentShader: `
-        varying float vTwinkle;
-        void main() {
-          float d = length(gl_PointCoord - vec2(0.5));
-          float alpha = smoothstep(0.5, 0.04, d) * vTwinkle;
-          gl_FragColor = vec4(0.9, 0.95, 1.0, alpha);
+          float alpha = exp(-d * d * 26.0) * vTwinkle;
+          gl_FragColor = vec4(vColor, alpha * 0.85);
         }
       `,
     });
@@ -289,94 +470,13 @@ export class WinterEnvironment {
     this.group.add(stars);
   }
 
-  // 飘浮在星河深处的柔性星云光带（保留极光梦幻感，与银河融合）
-  _createNebulaRibbons(theme) {
-    this.auroraMaterial = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      uniforms: {
-        uTime: { value: 0 },
-        uColorA: { value: new THREE.Color(theme.auroraColorA) },
-        uColorB: { value: new THREE.Color(theme.auroraColorB) },
-        uColorC: { value: new THREE.Color(theme.auroraColorC) },
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        uniform float uTime;
-        void main() {
-          vUv = uv;
-          vec3 pos = position;
-          pos.z += sin(uv.x * 8.0 + uTime * 0.3) * 2.4;
-          pos.y += cos(uv.x * 5.0 - uTime * 0.22) * 1.6;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec2 vUv;
-        uniform float uTime;
-        uniform vec3 uColorA;
-        uniform vec3 uColorB;
-        uniform vec3 uColorC;
-
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-        }
-
-        float noise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-            u.y
-          );
-        }
-
-        void main() {
-          float x = vUv.x * 6.5;
-          float y = vUv.y;
-          float wave = smoothstep(-0.3, 0.9, sin(x * 1.4 + uTime * 0.28 + noise(vec2(x * 0.8, uTime * 0.12)) * 2.8));
-          float vFade = smoothstep(0.0, 0.32, y) * (1.0 - smoothstep(0.55, 1.0, y));
-          float hFade = smoothstep(0.0, 0.18, vUv.x) * (1.0 - smoothstep(0.82, 1.0, vUv.x));
-          vec3 col = mix(uColorA, uColorB, smoothstep(0.15, 0.65, y));
-          col = mix(col, uColorC, smoothstep(0.55, 0.95, y) * 0.7);
-          gl_FragColor = vec4(col, wave * vFade * hFade * 0.34);
-        }
-      `,
-    });
-
-    const createArc = (radius, height, arcAngle, yOffset, rotY, rotZ) => {
-      const geo = new THREE.CylinderGeometry(
-        radius,
-        radius * 1.05,
-        height,
-        72,
-        10,
-        true,
-        Math.PI - arcAngle / 2,
-        arcAngle
-      );
-      const mesh = new THREE.Mesh(geo, this.auroraMaterial);
-      mesh.position.y = yOffset;
-      mesh.rotation.y = rotY;
-      mesh.rotation.z = rotZ;
-      this.group.add(mesh);
-    };
-
-    createArc(62, 22, Math.PI * 1.4, 9.0, 0.1, 0.18);
-    createArc(50, 16, Math.PI * 1.1, -3.5, -0.5, -0.14);
-  }
-
-  // 圣诞树脚下的悬浮星河漩涡星盘（替代雪地，让树悬浮在宇宙星环之上）
+  // 5. 圣诞树底部精致纤细的悬浮星尘星环（克制柔和，不抢星河风头）
   _createCosmicPedestal(theme) {
     this.pedestalGroup = new THREE.Group();
     this.pedestalGroup.position.y = -4.56;
     this.group.add(this.pedestalGroup);
 
-    const discGeo = new THREE.CircleGeometry(11.5, 64);
+    const discGeo = new THREE.CircleGeometry(10.5, 64);
     discGeo.rotateX(-Math.PI / 2);
 
     this.pedestalMaterial = new THREE.ShaderMaterial({
@@ -408,16 +508,14 @@ export class WinterEnvironment {
           float r = length(vPos);
           float angle = atan(vPos.y, vPos.x);
 
-          // 柔和的中心暖星核
-          float core = exp(-r * r * 0.048) * 0.36;
-          // 旋转的星河细纹光环
-          float swirl = 0.5 + 0.5 * sin(angle * 3.0 - r * 1.45 + uTime * 0.7);
-          float ring1 = exp(-pow(r - 4.7, 2.0) * 1.8) * (0.34 + 0.22 * swirl);
-          float ring2 = exp(-pow(r - 7.4, 2.0) * 0.9) * (0.2 + 0.18 * swirl);
-          float outerFade = 1.0 - smoothstep(7.5, 11.4, r);
+          float core = exp(-r * r * 0.065) * 0.28;
+          float swirl = 0.5 + 0.5 * sin(angle * 3.0 - r * 1.4 + uTime * 0.55);
+          float ring1 = exp(-pow(r - 4.9, 2.0) * 3.2) * (0.24 + 0.16 * swirl);
+          float ring2 = exp(-pow(r - 7.1, 2.0) * 2.2) * (0.14 + 0.12 * swirl);
+          float outerFade = 1.0 - smoothstep(7.2, 10.4, r);
 
-          vec3 col = uCenterGlow * (core + ring1 * 0.65) + uRingColor * (ring1 * 0.45 + ring2);
-          float alpha = (core + ring1 + ring2) * outerFade * mix(1.0, 0.25, uScatter);
+          vec3 col = uCenterGlow * (core + ring1 * 0.72) + uRingColor * (ring1 * 0.32 + ring2 * 0.85);
+          float alpha = (core + ring1 + ring2) * outerFade * mix(1.0, 0.2, uScatter);
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -426,9 +524,9 @@ export class WinterEnvironment {
     const disc = new THREE.Mesh(discGeo, this.pedestalMaterial);
     this.pedestalGroup.add(disc);
 
-    // 两道细微的星轨光环缓慢反向旋转
+    // 两道极细的天体星轨光环（水平绕 Y 轴缓慢反向旋转）
     const makeOrbitRing = (radius, colorHex, opacity) => {
-      const ringGeo = new THREE.TorusGeometry(radius, 0.025, 8, 96);
+      const ringGeo = new THREE.TorusGeometry(radius, 0.014, 8, 128);
       ringGeo.rotateX(Math.PI / 2);
       const ringMat = new THREE.MeshBasicMaterial({
         color: colorHex,
@@ -442,43 +540,11 @@ export class WinterEnvironment {
       return mesh;
     };
 
-    this.orbitRingInner = makeOrbitRing(5.45, theme.groundGlow || '#ffd166', 0.42);
-    this.orbitRingOuter = makeOrbitRing(7.8, theme.auroraColorA || '#5ce1e6', 0.24);
+    this.orbitRingInner = makeOrbitRing(5.45, theme.groundGlow || '#ffd166', 0.34);
+    this.orbitRingOuter = makeOrbitRing(7.4, theme.auroraColorA || '#7dd3fc', 0.18);
   }
 
-  // 飘浮在星河空间中的微光星尘
-  _createFloatingStardust() {
-    const count = this.isMobile ? 550 : 1000;
-    const positions = new Float32Array(count * 3);
-    this.dustSpeeds = new Float32Array(count);
-    this.dustPhases = new Float32Array(count);
-
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 72;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 42;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 72;
-      this.dustSpeeds[i] = 0.22 + Math.random() * 0.5;
-      this.dustPhases[i] = Math.random() * Math.PI * 2;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-    const mat = new THREE.PointsMaterial({
-      size: 0.16,
-      map: this.starTexture,
-      transparent: true,
-      opacity: 0.62,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      color: '#d8eeff',
-    });
-
-    this.dustPoints = new THREE.Points(geo, mat);
-    this.group.add(this.dustPoints);
-  }
-
-  // 远景偶尔划过星河的背景流星，增加宇宙生机
+  // 6. 远方划过深空的真实细流星
   _createAmbientShootingStars() {
     this.bgMeteors = [];
     const count = this.isMobile ? 2 : 4;
@@ -488,7 +554,7 @@ export class WinterEnvironment {
       const positions = new Float32Array(2 * 3);
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       const mat = new THREE.LineBasicMaterial({
-        color: '#e0f4ff',
+        color: '#e8f4ff',
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
@@ -502,39 +568,34 @@ export class WinterEnvironment {
         mat,
         pos: new THREE.Vector3(),
         dir: new THREE.Vector3(),
-        speed: 45,
-        length: 6,
+        speed: 55,
+        length: 7,
         life: 0,
-        maxLife: 1.2,
-        cooldown: 1.5 + i * 2.8 + Math.random() * 3,
+        maxLife: 1.0,
+        cooldown: 2.0 + i * 3.4 + Math.random() * 4,
       });
     }
   }
 
   _respawnBgMeteor(m) {
     const angle = Math.random() * Math.PI * 2;
-    const radius = 58 + Math.random() * 26;
-    m.pos.set(Math.cos(angle) * radius, 12 + Math.random() * 26, Math.sin(angle) * radius);
-    // 沿切线偏下划过夜空
+    const radius = 85 + Math.random() * 42;
+    m.pos.set(Math.cos(angle) * radius, 16 + Math.random() * 34, Math.sin(angle) * radius);
     m.dir
-      .set(-Math.sin(angle) + (Math.random() - 0.5) * 0.4, -0.35 - Math.random() * 0.35, Math.cos(angle))
+      .set(-Math.sin(angle) + (Math.random() - 0.5) * 0.35, -0.32 - Math.random() * 0.3, Math.cos(angle))
       .normalize();
-    m.speed = 42 + Math.random() * 28;
-    m.length = 5.5 + Math.random() * 4.5;
+    m.speed = 55 + Math.random() * 35;
+    m.length = 7.0 + Math.random() * 6.0;
     m.life = 0;
-    m.maxLife = 0.85 + Math.random() * 0.65;
+    m.maxLife = 0.75 + Math.random() * 0.55;
   }
 
   applyTheme(theme) {
+    this.theme = theme;
     if (this.skyMaterial) {
-      this.skyMaterial.uniforms.uColorA.value.set(theme.auroraColorA);
-      this.skyMaterial.uniforms.uColorB.value.set(theme.auroraColorB);
-      this.skyMaterial.uniforms.uColorC.value.set(theme.auroraColorC);
-    }
-    if (this.auroraMaterial) {
-      this.auroraMaterial.uniforms.uColorA.value.set(theme.auroraColorA);
-      this.auroraMaterial.uniforms.uColorB.value.set(theme.auroraColorB);
-      this.auroraMaterial.uniforms.uColorC.value.set(theme.auroraColorC);
+      this.skyMaterial.uniforms.uTintA.value.set(theme.auroraColorA);
+      this.skyMaterial.uniforms.uTintB.value.set(theme.auroraColorB);
+      this.skyMaterial.uniforms.uTintC.value.set(theme.auroraColorC);
     }
     if (this.pedestalMaterial) {
       this.pedestalMaterial.uniforms.uCenterGlow.value.set(theme.groundGlow);
@@ -547,35 +608,23 @@ export class WinterEnvironment {
       this.orbitRingOuter.material.color.set(theme.auroraColorA);
     }
 
-    // 同步更新螺旋星河粒子配色
-    if (this.galaxyGeo) {
-      const colInner = new THREE.Color('#fff2cf');
-      const colArmA = new THREE.Color(theme.auroraColorA);
-      const colArmB = new THREE.Color(theme.auroraColorB);
-      const colAccent = new THREE.Color(theme.auroraColorC);
-      const posArr = this.galaxyGeo.attributes.position.array;
-      const colAttr = this.galaxyGeo.attributes.aColor;
-      const colArr = colAttr.array;
-
-      for (let i = 0; i < this.galaxyCount; i++) {
-        const r = Math.hypot(posArr[i * 3], posArr[i * 3 + 2]);
-        const t = THREE.MathUtils.clamp((r - 6) / 72, 0, 1);
-        const c = colInner.clone().lerp(i % 2 === 0 ? colArmA : colArmB, Math.pow(t, 0.55));
-        if (i % 7 === 0) c.lerp(colAccent, 0.5);
-        colArr[i * 3] = c.r;
-        colArr[i * 3 + 1] = c.g;
-        colArr[i * 3 + 2] = c.b;
+    if (this.nebulaSprites) {
+      const palette = [
+        new THREE.Color('#1d3f72'),
+        new THREE.Color(theme.auroraColorB || '#5b7cfa').multiplyScalar(0.5),
+        new THREE.Color(theme.auroraColorC || '#a855f7').multiplyScalar(0.45),
+        new THREE.Color('#6b4d3e'),
+        new THREE.Color(theme.auroraColorA || '#38bdf8').multiplyScalar(0.48),
+      ];
+      for (const item of this.nebulaSprites) {
+        item.sprite.material.color.copy(palette[item.idx % palette.length]);
       }
-      colAttr.needsUpdate = true;
     }
   }
 
   update(elapsed, dt, scatterFactor) {
     if (this.skyMaterial) {
       this.skyMaterial.uniforms.uTime.value = elapsed;
-    }
-    if (this.auroraMaterial) {
-      this.auroraMaterial.uniforms.uTime.value = elapsed;
     }
     if (this.galaxyMaterial) {
       this.galaxyMaterial.uniforms.uTime.value = elapsed;
@@ -584,7 +633,10 @@ export class WinterEnvironment {
       this.starMaterial.uniforms.uTime.value = elapsed;
     }
     if (this.galaxyPoints) {
-      this.galaxyPoints.rotation.y = elapsed * 0.018;
+      this.galaxyPoints.rotation.y = elapsed * 0.012;
+    }
+    if (this.nebulaGroup) {
+      this.nebulaGroup.rotation.y = elapsed * 0.012;
     }
 
     if (this.pedestalMaterial) {
@@ -592,27 +644,14 @@ export class WinterEnvironment {
       this.pedestalMaterial.uniforms.uScatter.value = scatterFactor;
     }
     if (this.orbitRingInner) {
-      this.orbitRingInner.rotation.y = elapsed * 0.16;
-      this.orbitRingInner.material.opacity = THREE.MathUtils.lerp(0.42, 0.08, scatterFactor);
+      this.orbitRingInner.rotation.y = elapsed * 0.14;
+      this.orbitRingInner.material.opacity = THREE.MathUtils.lerp(0.34, 0.06, scatterFactor);
     }
     if (this.orbitRingOuter) {
-      this.orbitRingOuter.rotation.y = -elapsed * 0.1;
-      this.orbitRingOuter.material.opacity = THREE.MathUtils.lerp(0.24, 0.05, scatterFactor);
+      this.orbitRingOuter.rotation.y = -elapsed * 0.09;
+      this.orbitRingOuter.material.opacity = THREE.MathUtils.lerp(0.18, 0.04, scatterFactor);
     }
 
-    // 漂浮星尘缓慢上浮回旋
-    if (this.dustPoints) {
-      const posAttr = this.dustPoints.geometry.attributes.position;
-      const arr = posAttr.array;
-      for (let i = 0; i < this.dustSpeeds.length; i++) {
-        const idx = i * 3;
-        arr[idx + 1] += Math.sin(elapsed * 0.45 + this.dustPhases[i]) * this.dustSpeeds[i] * dt;
-        arr[idx] += Math.cos(elapsed * 0.35 + this.dustPhases[i]) * 0.18 * dt;
-      }
-      posAttr.needsUpdate = true;
-    }
-
-    // 背景远景流星动画
     for (const m of this.bgMeteors) {
       if (m.cooldown > 0) {
         m.cooldown -= dt;
@@ -625,7 +664,7 @@ export class WinterEnvironment {
 
       m.life += dt;
       if (m.life >= m.maxLife) {
-        m.cooldown = 3.0 + Math.random() * 5.5;
+        m.cooldown = 3.5 + Math.random() * 6.0;
         m.mat.opacity = 0;
         continue;
       }
@@ -633,7 +672,7 @@ export class WinterEnvironment {
       m.pos.addScaledVector(m.dir, m.speed * dt);
       const prog = m.life / m.maxLife;
       const fade = Math.sin(prog * Math.PI);
-      m.mat.opacity = fade * 0.65;
+      m.mat.opacity = fade * 0.72;
 
       const arr = m.line.geometry.attributes.position.array;
       arr[0] = m.pos.x;

@@ -72,7 +72,7 @@ export class ChristmasScene {
 
   _initRenderer() {
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2('#020614', 0.0038);
+    this.scene.fog = new THREE.FogExp2('#01030a', 0.0016);
 
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
