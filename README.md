@@ -1,6 +1,19 @@
 # 🎄 3D 极光手势圣诞树（Gesture Christmas Tree）
 
-一个基于 **Three.js + MediaPipe HandLandmarker** 打造的交互式 3D 极光冬夜圣诞树网页应用。支持通过**摄像头手势**控制圣诞树聚散与照片聚焦，并内置完整的**个性化定制系统**（祝福语、照片相册、背景音乐、主题配色均可随时更换），纯前端运行，打包部署后可直接发送链接给对方在电脑、iPad 或手机上体验。
+一个基于 **Three.js + MediaPipe HandLandmarker** 打造的交互式 3D 星河手势圣诞树网页应用。进入页面后，一颗拖曳星尘长尾的流星会穿越写实立体星河并点亮圣诞树；默认自动开启**摄像头手势**控制圣诞树聚散与照片聚焦，并内置完整的**个性化定制系统**（祝福语、照片相册、背景音乐、主题配色均可随时更换），纯前端运行，照片与本地音乐全部保存在访客本机浏览器（服务器 0 存储）。
+
+---
+
+## 🤖 AI Agent 一键拉取与部署（复制即用）
+
+本仓库已内置 [AGENTS.md](./AGENTS.md) 标准化作业指南。任何使用 **Antigravity / Cursor / Claude Code / Windsurf** 等 AI Agent 的用户，只需把本仓库地址与下面对应的一句话发给自己的 Agent，即可自动完成拉取、安装与部署：
+
+- **① 笔记本本地运行 + 同 Wi-Fi 手机手势体验**：
+  > 请帮我拉取 `https://github.com/Autism071/ChristmasPage.git`，按 `AGENTS.md` 安装依赖并启动局域网 HTTPS 预览（`npm run preview:https`），最后把同 Wi-Fi 下手机可直接访问的真实局域网 `https://` 地址告诉我。
+- **② 一键部署到自己的服务器**：
+  > 请帮我拉取 `https://github.com/Autism071/ChristmasPage.git`，按 `AGENTS.md` 构建 `dist/` 并部署到我的服务器（配置 HTTPS 及 `.wasm` MIME 类型），完成后把访问网址发给我。
+- **③ 顺手换成自己的照片和祝福语再部署**：
+  > 请帮我拉取 `https://github.com/Autism071/ChristmasPage.git`，把祝福语改成「你的专属祝福」，把我本地文件夹里的照片替换进 `public/photos/` 并更新 `public/config.json`，然后重新打包启动局域网 HTTPS 预览。
 
 ---
 
@@ -45,7 +58,8 @@
 pjc1/
 ├── index.html                  # 页面结构（HUD 界面、定制抽屉、摄像头预览窗）
 ├── package.json                # 依赖与启动脚本
-├── vite.config.js              # Vite 打包配置（已配置相对路径 base: './'）
+├── vite.config.js              # Vite 打包配置（含相对路径 base: './' 与局域网真实 IP 横幅）
+├── AGENTS.md                   # AI Agent 自动拉取、定制与部署作业指南
 ├── README.md                   # 本文档
 ├── public/
 │   ├── config.json             # 默认配置文件（祝福语、默认照片列表、自定义音乐列表）
