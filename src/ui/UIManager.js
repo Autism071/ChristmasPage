@@ -67,7 +67,7 @@ export class UIManager {
       inputBadge: document.getElementById('input-badge'),
       inputTitle: document.getElementById('input-title'),
       inputBlessing: document.getElementById('input-blessing'),
-      blessingChips: Array.from(document.querySelectorAll('.chip-btn')),
+      blessingChips: Array.from(document.querySelectorAll('.chip-btn[data-blessing]')),
       themeCards: Array.from(document.querySelectorAll('.theme-card')),
       btnRandomColor: document.getElementById('btn-random-color'),
       inputColorFoliage: document.getElementById('input-color-foliage'),
