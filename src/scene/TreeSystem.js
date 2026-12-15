@@ -133,25 +133,25 @@ export class ChristmasTreeSystem {
     this.trunkMesh.position.y = -3.65;
     this.solidCoreGroup.add(this.trunkMesh);
 
-    // 树底暖红色绒布树裙 + 金边
+    // 树底绒布树裙 + 金属镶边（可随配色联动）
     const skirtGeo = new THREE.CylinderGeometry(1.15, 3.35, 0.16, 40);
-    const skirtMat = new THREE.MeshStandardMaterial({
-      color: '#7f1d2d',
+    this.skirtMat = new THREE.MeshStandardMaterial({
+      color: this.theme.skirtColor || '#7f1d2d',
       roughness: 0.85,
       metalness: 0.08,
     });
-    const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
+    const skirtMesh = new THREE.Mesh(skirtGeo, this.skirtMat);
     skirtMesh.position.y = -4.46;
     this.solidCoreGroup.add(skirtMesh);
 
     const trimGeo = new THREE.TorusGeometry(3.32, 0.06, 10, 48);
     trimGeo.rotateX(Math.PI / 2);
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: '#f2c96b',
+    this.trimMat = new THREE.MeshStandardMaterial({
+      color: this.theme.garlandColor || '#f2c96b',
       roughness: 0.35,
       metalness: 0.65,
     });
-    const trimMesh = new THREE.Mesh(trimGeo, trimMat);
+    const trimMesh = new THREE.Mesh(trimGeo, this.trimMat);
     trimMesh.position.y = -4.46;
     this.solidCoreGroup.add(trimMesh);
   }
@@ -449,16 +449,17 @@ export class ChristmasTreeSystem {
     }
     this.group.add(this.miniStarMesh);
 
-    // 2. 红色丝绒蝴蝶结挂饰
+    // 2. 丝绒蝴蝶结挂饰（可随主题/取色器联动）
     const bowCount = this.isMobile ? 14 : 22;
     this.bowItems = [];
-    const bowMat = new THREE.MeshStandardMaterial({
-      color: '#d62839',
-      emissive: '#4d0a12',
-      emissiveIntensity: 0.25,
+    this.bowMat = new THREE.MeshStandardMaterial({
+      color: this.theme.bowColor || '#d62839',
+      emissive: new THREE.Color(this.theme.bowColor || '#d62839').multiplyScalar(0.28),
+      emissiveIntensity: 0.35,
       roughness: 0.45,
       metalness: 0.18,
     });
+    const bowMat = this.bowMat;
     const loopGeo = new THREE.TorusGeometry(0.16, 0.048, 8, 16);
     const knotGeo = new THREE.SphereGeometry(0.065, 8, 8);
     const tailGeo = new THREE.BoxGeometry(0.07, 0.28, 0.025);
@@ -868,12 +869,33 @@ export class ChristmasTreeSystem {
     }
     if (this.boughMesh.instanceColor) this.boughMesh.instanceColor.needsUpdate = true;
 
-    // 3. 更新覆雪与珠链花环颜色
+    // 3. 更新覆雪、珠链花环、蝴蝶结、树裙与立体小灯泡颜色
     if (this.snowTipMat && theme.snowTipColor) {
       this.snowTipMat.color.set(theme.snowTipColor);
     }
     if (this.garlandMat && theme.garlandColor) {
       this.garlandMat.color.set(theme.garlandColor);
+      this.garlandMat.emissive.set(theme.garlandColor).multiplyScalar(0.35);
+    }
+    if (this.bowMat && theme.bowColor) {
+      this.bowMat.color.set(theme.bowColor);
+      this.bowMat.emissive.set(theme.bowColor).multiplyScalar(0.28);
+    }
+    if (this.skirtMat && theme.skirtColor) {
+      this.skirtMat.color.set(theme.skirtColor);
+    }
+    if (this.trimMat && theme.garlandColor) {
+      this.trimMat.color.set(theme.garlandColor);
+    }
+    if (this.bulbMesh && theme.ribbonColor) {
+      const cA = new THREE.Color(theme.ribbonColor);
+      const cB = new THREE.Color('#ffffff');
+      const cC = new THREE.Color(theme.ornamentColors?.[0] || theme.ribbonColor);
+      for (let i = 0; i < this.bulbData.length; i++) {
+        const c = i % 4 === 0 ? cB : i % 4 === 3 ? cC.clone().lerp(cB, 0.45) : cA;
+        this.bulbMesh.setColorAt(i, c);
+      }
+      if (this.bulbMesh.instanceColor) this.bulbMesh.instanceColor.needsUpdate = true;
     }
 
     // 4. 更新星尘粒子颜色

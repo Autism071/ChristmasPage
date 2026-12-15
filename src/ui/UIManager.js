@@ -1,4 +1,4 @@
-import { compressImageToBlob } from '../config/defaultConfig.js';
+import { compressImageToBlob, THEMES } from '../config/defaultConfig.js';
 import { SCENE_STATES } from '../scene/ChristmasScene.js';
 
 export class UIManager {
@@ -69,6 +69,13 @@ export class UIManager {
       inputBlessing: document.getElementById('input-blessing'),
       blessingChips: Array.from(document.querySelectorAll('.chip-btn')),
       themeCards: Array.from(document.querySelectorAll('.theme-card')),
+      btnRandomColor: document.getElementById('btn-random-color'),
+      inputColorFoliage: document.getElementById('input-color-foliage'),
+      inputColorLight: document.getElementById('input-color-light'),
+      inputColorAccent: document.getElementById('input-color-accent'),
+      hexColorFoliage: document.getElementById('hex-color-foliage'),
+      hexColorLight: document.getElementById('hex-color-light'),
+      hexColorAccent: document.getElementById('hex-color-accent'),
       btnExportConfig: document.getElementById('btn-export-config'),
       btnResetAll: document.getElementById('btn-reset-all'),
 
@@ -166,6 +173,42 @@ export class UIManager {
       });
     });
 
+    // 自由取色器实时换色
+    const emitCustomColors = () => {
+      this.handlers.onCustomColorsChange({
+        enabled: true,
+        foliage: this.el.inputColorFoliage.value,
+        light: this.el.inputColorLight.value,
+        accent: this.el.inputColorAccent.value,
+      });
+    };
+    this.el.inputColorFoliage.addEventListener('input', emitCustomColors);
+    this.el.inputColorLight.addEventListener('input', emitCustomColors);
+    this.el.inputColorAccent.addEventListener('input', emitCustomColors);
+
+    this.el.btnRandomColor.addEventListener('click', () => {
+      const randHex = (hMin, hMax, s, l) => {
+        const h = hMin + Math.random() * (hMax - hMin);
+        const a = s * Math.min(l, 1 - l);
+        const f = (n) => {
+          const k = (n + h / 30) % 12;
+          const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+          return Math.round(255 * c)
+            .toString(16)
+            .padStart(2, '0');
+        };
+        return `#${f(0)}${f(8)}${f(4)}`;
+      };
+      const baseHue = Math.random() * 360;
+      this.handlers.onCustomColorsChange({
+        enabled: true,
+        foliage: randHex(baseHue, baseHue + 10, 0.56, 0.36),
+        light: randHex((baseHue + 45) % 360, ((baseHue + 65) % 360) + 1, 0.85, 0.78),
+        accent: randHex((baseHue + 175) % 360, ((baseHue + 205) % 360) + 1, 0.78, 0.58),
+      });
+      this.showToast('已生成随机专属树色 🎨');
+    });
+
     this.el.btnExportConfig.addEventListener('click', () => this.handlers.onExportConfig());
     this.el.btnResetAll.addEventListener('click', () => this.handlers.onResetAll());
 
@@ -254,9 +297,22 @@ export class UIManager {
     if (document.activeElement !== this.el.inputTitle) this.el.inputTitle.value = config.title;
     if (document.activeElement !== this.el.inputBlessing) this.el.inputBlessing.value = config.blessing;
 
+    const isCustom = Boolean(config.customColors?.enabled);
     this.el.themeCards.forEach((card) => {
-      card.classList.toggle('active', card.dataset.theme === config.theme);
+      card.classList.toggle('active', !isCustom && card.dataset.theme === config.theme);
     });
+
+    const preset = THEMES[config.theme] || THEMES.classic;
+    const foliageHex = (isCustom ? config.customColors.foliage : preset.pickerDefaults.foliage) || '#1a7549';
+    const lightHex = (isCustom ? config.customColors.light : preset.pickerDefaults.light) || '#ffd978';
+    const accentHex = (isCustom ? config.customColors.accent : preset.pickerDefaults.accent) || '#e63946';
+
+    if (document.activeElement !== this.el.inputColorFoliage) this.el.inputColorFoliage.value = foliageHex;
+    if (document.activeElement !== this.el.inputColorLight) this.el.inputColorLight.value = lightHex;
+    if (document.activeElement !== this.el.inputColorAccent) this.el.inputColorAccent.value = accentHex;
+    this.el.hexColorFoliage.textContent = foliageHex.toUpperCase();
+    this.el.hexColorLight.textContent = lightHex.toUpperCase();
+    this.el.hexColorAccent.textContent = accentHex.toUpperCase();
 
     this.renderPhotoList(config.photos || []);
   }

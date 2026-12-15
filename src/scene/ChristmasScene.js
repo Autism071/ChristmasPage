@@ -7,7 +7,7 @@ import { WinterEnvironment } from './Environment.js';
 import { ChristmasTreeSystem } from './TreeSystem.js';
 import { PhotoGallery } from './PhotoGallery.js';
 import { IntroMeteorSequence } from './IntroMeteor.js';
-import { THEMES } from '../config/defaultConfig.js';
+import { resolveTheme } from '../config/defaultConfig.js';
 
 export const SCENE_STATES = {
   TREE: 'TREE',
@@ -52,7 +52,7 @@ export class ChristmasScene {
     this.raycaster = new THREE.Raycaster();
     this.pointerNDC = new THREE.Vector2();
 
-    const theme = THEMES[initialConfig.theme] || THEMES.classic;
+    const theme = resolveTheme(initialConfig.theme, initialConfig.customColors);
     this._initRenderer();
     this._initLights();
 
@@ -336,8 +336,8 @@ export class ChristmasScene {
     }
   }
 
-  applyTheme(themeId) {
-    const theme = THEMES[themeId] || THEMES.classic;
+  applyTheme(themeId, customColors = null) {
+    const theme = resolveTheme(themeId, customColors);
     this.environment.applyTheme(theme);
     this.treeSystem.applyTheme(theme);
   }

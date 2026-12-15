@@ -6,6 +6,7 @@ import {
   loadAppConfig,
   savePhotosConfig,
   saveTextConfig,
+  THEMES,
 } from './config/defaultConfig.js';
 import {
   deleteLocalMusicTrack,
@@ -108,11 +109,22 @@ async function bootstrap() {
       persistText();
     },
     onThemeChange: (themeId) => {
+      const preset = THEMES[themeId] || THEMES.classic;
       appConfig.theme = themeId;
-      scene.applyTheme(themeId);
+      appConfig.customColors = {
+        enabled: false,
+        ...preset.pickerDefaults,
+      };
+      scene.applyTheme(themeId, appConfig.customColors);
       ui.renderConfig(appConfig);
       persistText();
-      ui.showToast('已切换圣诞树主题配色');
+      ui.showToast(`已切换配色：${preset.label}`);
+    },
+    onCustomColorsChange: (customColors) => {
+      appConfig.customColors = { ...customColors, enabled: true };
+      scene.applyTheme(appConfig.theme, appConfig.customColors);
+      ui.renderConfig(appConfig);
+      persistText();
     },
     onAddPhotos: async (addedList) => {
       appConfig.photos = [...appConfig.photos, ...addedList];
@@ -177,6 +189,7 @@ async function bootstrap() {
         title: appConfig.title,
         blessing: appConfig.blessing,
         theme: appConfig.theme,
+        customColors: appConfig.customColors,
         photos: exportedPhotos,
         customMusic: appConfig.customMusic || [],
       };
@@ -195,8 +208,12 @@ async function bootstrap() {
       appConfig.photos.forEach(revokePhotoUrlIfNeeded);
       await clearAllUserConfig();
       musicManager.clearUploadedTracks();
-      appConfig = { ...baseConfig, photos: [...baseConfig.photos] };
-      scene.applyTheme(appConfig.theme);
+      appConfig = {
+        ...baseConfig,
+        customColors: { ...(baseConfig.customColors || { enabled: false }) },
+        photos: [...baseConfig.photos],
+      };
+      scene.applyTheme(appConfig.theme, appConfig.customColors);
       scene.setPhotos(appConfig.photos);
       ui.renderConfig(appConfig);
       ui.showToast('已清空本机自定义缓存并恢复默认');

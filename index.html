@@ -165,7 +165,7 @@
           </div>
 
           <div class="form-group">
-            <label>圣诞树与极光主题色</label>
+            <label>精选圣诞树预设配色（7 套）</label>
             <div class="theme-grid" id="theme-grid">
               <button class="theme-card active" data-theme="classic" type="button">
                 <span class="theme-swatch swatch-classic"></span>
@@ -179,6 +179,52 @@
                 <span class="theme-swatch swatch-rose"></span>
                 <span>玫瑰星光</span>
               </button>
+              <button class="theme-card" data-theme="silver" type="button">
+                <span class="theme-swatch swatch-silver"></span>
+                <span>银白雪松</span>
+              </button>
+              <button class="theme-card" data-theme="nebula" type="button">
+                <span class="theme-swatch swatch-nebula"></span>
+                <span>紫梦星云</span>
+              </button>
+              <button class="theme-card" data-theme="champagne" type="button">
+                <span class="theme-swatch swatch-champagne"></span>
+                <span>香槟鎏金</span>
+              </button>
+              <button class="theme-card" data-theme="mint" type="button">
+                <span class="theme-swatch swatch-mint"></span>
+                <span>薄荷冰绿</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="picker-header-row">
+              <label>🎨 自由取色器（任意定制）</label>
+              <button id="btn-random-color" class="chip-btn" type="button">🎲 随机配色</button>
+            </div>
+            <div class="color-picker-grid">
+              <label class="color-picker-item">
+                <span>树身枝叶</span>
+                <div class="color-input-wrap">
+                  <input id="input-color-foliage" type="color" value="#1a7549" />
+                  <code id="hex-color-foliage">#1A7549</code>
+                </div>
+              </label>
+              <label class="color-picker-item">
+                <span>灯带花环</span>
+                <div class="color-input-wrap">
+                  <input id="input-color-light" type="color" value="#ffd978" />
+                  <code id="hex-color-light">#FFD978</code>
+                </div>
+              </label>
+              <label class="color-picker-item">
+                <span>彩球点缀</span>
+                <div class="color-input-wrap">
+                  <input id="input-color-accent" type="color" value="#e63946" />
+                  <code id="hex-color-accent">#E63946</code>
+                </div>
+              </label>
             </div>
           </div>
 

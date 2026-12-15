@@ -723,21 +723,21 @@ body.intro-playing .camera-pip {
 
 .theme-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
 }
 
 .theme-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 8px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: 9px 4px;
+  border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
   color: #d7ebff;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -749,8 +749,8 @@ body.intro-playing .camera-pip {
 }
 
 .theme-swatch {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.35);
 }
@@ -765,6 +765,70 @@ body.intro-playing .camera-pip {
 
 .swatch-rose {
   background: linear-gradient(135deg, #ff758f, #ffd166, #c77dff);
+}
+
+.swatch-silver {
+  background: linear-gradient(135deg, #94a3b8, #e2e8f0, #ffffff);
+}
+
+.swatch-nebula {
+  background: linear-gradient(135deg, #4c1d95, #a855f7, #f472b6);
+}
+
+.swatch-champagne {
+  background: linear-gradient(135deg, #78551f, #ffd166, #fff8d6);
+}
+
+.swatch-mint {
+  background: linear-gradient(135deg, #0f766e, #34d399, #a7f3d0);
+}
+
+.picker-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.color-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.color-picker-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(160, 224, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.color-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-input-wrap input[type='color'] {
+  width: 26px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.color-input-wrap code {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  color: #eef7ff;
 }
 
 .drawer-divider {
